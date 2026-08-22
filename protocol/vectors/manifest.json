@@ -1,0 +1,123 @@
+{
+  "contract": "Oma Wire Contract",
+  "version": 1,
+  "byte_order": "big-endian",
+  "crc": "CRC-32/ISO-HDLC",
+  "sample_ids": {
+    "oma_a": "000102030405060708090a0b0c0d0e0f",
+    "oma_b": "101112131415161718191a1b1c1d1e1f",
+    "gateway": "00000000000000000000000000000000"
+  },
+  "valid": [
+    {
+      "file": "valid/ack.bin",
+      "bytes": 76,
+      "sha256": "076625586b53f414261d7ea0231a163957e8d47df6232b833b6cfc2ed9a8ec8e",
+      "expected": "accept"
+    },
+    {
+      "file": "valid/error.bin",
+      "bytes": 89,
+      "sha256": "f0e92d74aa1e05771001c60c4b0dfd2fce14bb29fd719fd160404bc7d259e65f",
+      "expected": "accept"
+    },
+    {
+      "file": "valid/hello.bin",
+      "bytes": 57,
+      "sha256": "94052fcadccf6492bbbd93b15c9fe3669396550647b154cff465ca867c44d052",
+      "expected": "accept"
+    },
+    {
+      "file": "valid/interaction-decision.bin",
+      "bytes": 76,
+      "sha256": "ac091a3eb32703f15526adfa8becca18499be31952a33dd376e94f7076288bb2",
+      "expected": "accept"
+    },
+    {
+      "file": "valid/interaction-request.bin",
+      "bytes": 52,
+      "sha256": "a8c00e89bd4c6d9c2d56ef1cd45e014e73f7ba3190e8dd4ca14d32df0cbcd9a4",
+      "expected": "accept"
+    },
+    {
+      "file": "valid/interaction-result.bin",
+      "bytes": 76,
+      "sha256": "4c7393470ceec96051c7e1b8b292d8be8ef968c3447393b5bab8601c2aba0895",
+      "expected": "accept"
+    },
+    {
+      "file": "valid/peer-list.bin",
+      "bytes": 69,
+      "sha256": "93003db54e799ec3112bcd8fcde134366a002a1b2fa1985ccedb5f0f404422ae",
+      "expected": "accept"
+    },
+    {
+      "file": "valid/presence-update.bin",
+      "bytes": 57,
+      "sha256": "6acf85aecf0b45c54d52b85f843fe6645a8141d531836dda4a0d79a259bdfcd6",
+      "expected": "accept"
+    },
+    {
+      "file": "valid/world-event.bin",
+      "bytes": 60,
+      "sha256": "25c17f04dfd3658d2522a1a554bad2058c469d6e3248211f6509f35a8e41a26e",
+      "expected": "accept"
+    }
+  ],
+  "invalid": [
+    {
+      "file": "invalid/bad-crc.bin",
+      "bytes": 52,
+      "sha256": "f8b7dd2330de1ffde20bdcba4c7f616863303caf0c4ad6fdc89f327915eea02e",
+      "expected": "reject"
+    },
+    {
+      "file": "invalid/bad-destination.bin",
+      "bytes": 52,
+      "sha256": "0f7ea1ebb46bda0918ce33ca528a7a6d5372e0a311dcf5aa386fbf0471be92e9",
+      "expected": "reject"
+    },
+    {
+      "file": "invalid/bad-flags.bin",
+      "bytes": 52,
+      "sha256": "61d5a6ed176c14a6a6d899c3d7584dc12e89c912fec15547bb0b49c236b59557",
+      "expected": "reject"
+    },
+    {
+      "file": "invalid/bad-length.bin",
+      "bytes": 52,
+      "sha256": "71e4e79588741ffd593b710fa33359ca5ae369f913952898f378eff079c06153",
+      "expected": "reject"
+    },
+    {
+      "file": "invalid/bad-magic.bin",
+      "bytes": 52,
+      "sha256": "b6763044233aa31f32bd69b775fb382d6b33094f11847ba906b7f0900bc4ce1a",
+      "expected": "reject"
+    },
+    {
+      "file": "invalid/bad-source.bin",
+      "bytes": 52,
+      "sha256": "efd7651dd73c4bfcdc714b11a80ac750ff9c5eacfd5959051bbdfc90fb59029d",
+      "expected": "reject"
+    },
+    {
+      "file": "invalid/bad-version.bin",
+      "bytes": 52,
+      "sha256": "413bd2080ea52bc09006a4d7ce0428adb760155bc3409e0fb23e45e716afb9ed",
+      "expected": "reject"
+    },
+    {
+      "file": "invalid/malformed-payload.bin",
+      "bytes": 51,
+      "sha256": "62b4c53f3e0a89d1e6076aa6b47a718d2291a9932f6be75b600c382062c744e9",
+      "expected": "reject"
+    },
+    {
+      "file": "invalid/unknown-type.bin",
+      "bytes": 52,
+      "sha256": "32ba50528e79b939ebb711a5dc3eb5067a0f9aeab8661948c78788c13521ba7f",
+      "expected": "reject"
+    }
+  ]
+}
