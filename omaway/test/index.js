@@ -1,0 +1,31 @@
+const path = require('bare-path')
+const { spawnSync } = require('bare-subprocess')
+const { test } = require('brittle')
+const pkg = require('../package.json')
+
+const root = path.resolve(__dirname, '..')
+
+test('omaway --version', (t) => {
+  const result = spawnSync(Bare.argv[0], [path.join(root, 'bin.mjs'), '--version'], { cwd: root })
+
+  t.is(result.status, 0, result.stderr.toString())
+  t.is(result.stdout.toString(), 'omaway v0.1.0\n')
+})
+
+test('Omaway commands use the Omaway executable name', (t) => {
+  t.is(pkg.name, 'omaway')
+  t.is(pkg.productName, 'omaway')
+  t.is(pkg.bin, 'bin.mjs')
+  t.is(pkg.devDependencies['bare-subprocess'], '^5.2.3')
+  t.ok(
+    pkg.scripts.start.startsWith('node ./node_modules/bare-runtime/bin/bare bin.mjs'),
+    'the development command uses the local Bare runtime'
+  )
+
+  const buildScripts = Object.entries(pkg.scripts).filter(([name]) => name.startsWith('make:'))
+  t.is(buildScripts.length, 6)
+
+  for (const [name, command] of buildScripts) {
+    t.ok(command.includes('--name omaway '), name)
+  }
+})
