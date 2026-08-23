@@ -405,7 +405,7 @@ static int test_result_requires_authoritative_source_and_result_phase(void)
         return 1;
     }
     memcpy(result.destination_id, peer_id, OMA_ID_BYTES);
-    memcpy(result.source_id, core.active_peer_id, OMA_ID_BYTES);
+    memcpy(result.source_id, peer_id, OMA_ID_BYTES);
     if (oma_core_receive_frame(&core, &result, 101U, response_id, &effects) !=
             OMA_CORE_INVALID_STATE ||
         core.state != OMA_CORE_ACTIVE || core.phase != OMA_ACTIVE_INCOMING_WAIT_DECISION ||

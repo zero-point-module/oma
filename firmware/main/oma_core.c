@@ -262,9 +262,13 @@ oma_core_status_t oma_core_receive_frame(
     }
 
     if (frame->type == OMA_MESSAGE_INTERACTION_RESULT) {
+        const uint8_t *expected_source =
+            memcmp(core->active_interaction_source, core->oma_id, OMA_ID_BYTES) == 0 ?
+            core->active_peer_id : core->oma_id;
         uint8_t result;
 
-        if (memcmp(frame->destination_id, core->oma_id, OMA_ID_BYTES) != 0) {
+        if (memcmp(frame->destination_id, core->oma_id, OMA_ID_BYTES) != 0 ||
+            memcmp(frame->source_id, expected_source, OMA_ID_BYTES) != 0) {
             return OMA_CORE_UNRELATED_FRAME;
         }
         if (ledger_contains(core, frame->payload, &frame->payload[16])) {
@@ -275,7 +279,6 @@ oma_core_status_t oma_core_receive_frame(
         if (core->state != OMA_CORE_ACTIVE ||
             (core->phase != OMA_ACTIVE_INCOMING_WAIT_RESULT &&
                 core->phase != OMA_ACTIVE_OUTGOING_WAIT_RESULT) ||
-            memcmp(frame->source_id, core->active_peer_id, OMA_ID_BYTES) != 0 ||
             memcmp(frame->payload, core->active_interaction_source, OMA_ID_BYTES) != 0 ||
             memcmp(&frame->payload[16], core->active_interaction_message,
                 OMA_MESSAGE_ID_BYTES) != 0) {
