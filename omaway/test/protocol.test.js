@@ -193,6 +193,123 @@ test('the codec re-encodes every valid shared vector byte for byte', () => {
   }
 })
 
+test('the encoder rejects a wrong fixed-buffer length', () => {
+  const { decodeFrame, encodeFrame, ProtocolError } = require('../lib/protocol-codec')
+  const frame = fs.readFileSync(path.join(vectorsDirectory, 'valid/interaction-request.bin'))
+  const message = decodeFrame(frame)
+  message.messageId = Buffer.alloc(7)
+
+  assert.throws(() => encodeFrame(message), ProtocolError)
+})
+
+test('the encoder rejects an integer that would truncate', () => {
+  const { decodeFrame, encodeFrame, ProtocolError } = require('../lib/protocol-codec')
+  const frame = fs.readFileSync(path.join(vectorsDirectory, 'valid/hello.bin'))
+  const message = decodeFrame(frame)
+  message.payload.firmwareMajor = 256
+
+  assert.throws(() => encodeFrame(message), ProtocolError)
+})
+
+test('the encoder rejects an unknown enumeration', () => {
+  const { decodeFrame, encodeFrame, ProtocolError } = require('../lib/protocol-codec')
+  const frame = fs.readFileSync(path.join(vectorsDirectory, 'valid/interaction-request.bin'))
+  const message = decodeFrame(frame)
+  message.payload.interactionType = 257
+
+  assert.throws(() => encodeFrame(message), ProtocolError)
+})
+
+test('the encoder rejects frame and payload values that would coerce', () => {
+  const { decodeFrame, encodeFrame, ProtocolError } = require('../lib/protocol-codec')
+  const cases = [
+    ['valid/interaction-request.bin', (message) => (message.version = 257)],
+    ['valid/interaction-request.bin', (message) => (message.type = 0x110)],
+    ['valid/interaction-request.bin', (message) => (message.flags = 0x101)],
+    ['valid/presence-update.bin', (message) => (message.payload.presence = 257)],
+    ['valid/presence-update.bin', (message) => (message.payload.mood = 256)],
+    ['valid/peer-list.bin', (message) => (message.payload.peers[0].presence = 257)],
+    ['valid/interaction-decision.bin', (message) => (message.payload.decision = 257)],
+    ['valid/interaction-result.bin', (message) => (message.payload.result = 257)],
+    ['valid/world-event.bin', (message) => (message.payload.eventType = 257)],
+    ['valid/ack.bin', (message) => (message.payload.status = 257)],
+    ['valid/error.bin', (message) => (message.payload.errorCode = 0x1000b)]
+  ]
+
+  for (const [file, change] of cases) {
+    const message = decodeFrame(fs.readFileSync(path.join(vectorsDirectory, file)))
+    change(message)
+    assert.throws(() => encodeFrame(message), ProtocolError, file)
+  }
+})
+
+test('the encoder rejects oversized UTF-8 error detail', () => {
+  const { decodeFrame, encodeFrame, ProtocolError } = require('../lib/protocol-codec')
+  const frame = fs.readFileSync(path.join(vectorsDirectory, 'valid/error.bin'))
+  const message = decodeFrame(frame)
+  message.payload.detail = '😀'.repeat(17)
+
+  assert.throws(() => encodeFrame(message), ProtocolError)
+})
+
+test('the encoder rejects invalid identifiers and fixed payload buffers', () => {
+  const { decodeFrame, encodeFrame, ProtocolError } = require('../lib/protocol-codec')
+  const cases = [
+    ['valid/interaction-request.bin', (message) => (message.sourceId = GATEWAY)],
+    ['valid/interaction-request.bin', (message) => (message.destinationId = GATEWAY)],
+    [
+      'valid/interaction-decision.bin',
+      (message) => (message.payload.requestSourceId = Buffer.alloc(15))
+    ],
+    ['valid/ack.bin', (message) => (message.payload.acknowledgedMessageId = Buffer.alloc(7))],
+    ['valid/error.bin', (message) => (message.payload.relatedSourceId = Buffer.alloc(15))]
+  ]
+
+  for (const [file, change] of cases) {
+    const message = decodeFrame(fs.readFileSync(path.join(vectorsDirectory, file)))
+    change(message)
+    assert.throws(() => encodeFrame(message), ProtocolError, file)
+  }
+})
+
+test('the encoder rejects invalid lengths and frozen flag rules', () => {
+  const { decodeFrame, encodeFrame, ProtocolError } = require('../lib/protocol-codec')
+  const cases = [
+    [
+      'valid/peer-list.bin',
+      (message) => (message.payload.peers = Array(9).fill(message.payload.peers[0]))
+    ],
+    ['valid/interaction-request.bin', (message) => (message.flags = 0)],
+    ['valid/interaction-decision.bin', (message) => (message.flags = 0x04)],
+    ['valid/world-event.bin', (message) => (message.flags = 0x01)],
+    ['valid/ack.bin', (message) => (message.flags = 0)]
+  ]
+
+  for (const [file, change] of cases) {
+    const message = decodeFrame(fs.readFileSync(path.join(vectorsDirectory, file)))
+    change(message)
+    assert.throws(() => encodeFrame(message), ProtocolError, file)
+  }
+})
+
+test('the encoder reports malformed object inputs as protocol errors', () => {
+  const { decodeFrame, encodeFrame, ProtocolError } = require('../lib/protocol-codec')
+  const request = decodeFrame(
+    fs.readFileSync(path.join(vectorsDirectory, 'valid/interaction-request.bin'))
+  )
+  const peerList = decodeFrame(fs.readFileSync(path.join(vectorsDirectory, 'valid/peer-list.bin')))
+  const cases = [
+    () => encodeFrame({ ...request, type: 0x30 }),
+    () => encodeFrame({ ...request, payload: null }),
+    () => {
+      peerList.payload.peers[0] = null
+      return encodeFrame(peerList)
+    }
+  ]
+
+  for (const encode of cases) assert.throws(encode, ProtocolError)
+})
+
 test('the codec rejects every invalid shared vector', () => {
   const { decodeFrame, ProtocolError } = require('../lib/protocol-codec')
 
@@ -258,6 +375,7 @@ test('the constants match the frozen version 1 contract', () => {
     MAX_ERROR_DETAIL_BYTES: 64,
     OMA_INBOUND_QUEUE: 8,
     OMA_OUTBOUND_QUEUE: 8,
+    PEAR_CHANNEL_QUEUE: 32,
     OMA_DUPLICATE_CACHE: 32,
     OMA_PERSISTED_INTERACTIONS: 16,
     OMAWAY_PENDING_INTERACTIONS: 32,

@@ -335,6 +335,14 @@ function decodePayload(type, payload) {
 }
 
 function encodeFrame(message) {
+  requireUInt(message?.version ?? PROTOCOL_VERSION, 8)
+  requireUInt(message?.type, 8)
+  requireUInt(message?.flags, 8)
+  if (MESSAGE_TYPE_NAMES[message.type] === undefined) fail('UNKNOWN_MESSAGE_TYPE')
+  requireFixedBuffer(message?.messageId, FRAME.MESSAGE_ID_BYTES)
+  requireFixedBuffer(message?.sourceId, FRAME.OMA_ID_BYTES)
+  requireFixedBuffer(message?.destinationId, FRAME.OMA_ID_BYTES)
+  requireObject(message?.payload)
   const payload = encodePayload(message.type, message.payload)
   const frame = Buffer.alloc(FRAME.HEADER_BYTES + payload.length + FRAME.CRC_BYTES)
 
@@ -350,12 +358,38 @@ function encodeFrame(message) {
   payload.copy(frame, FRAME.HEADER_BYTES)
   frame.writeUInt32BE(crc32(frame.subarray(0, -FRAME.CRC_BYTES)), frame.length - 4)
 
+  validateFrame(frame)
   return frame
+}
+
+function requireFixedBuffer(value, length) {
+  if (!Buffer.isBuffer(value) || value.length !== length) fail('MALFORMED_PAYLOAD')
+}
+
+function requireObject(value) {
+  if (value === null || typeof value !== 'object') fail('MALFORMED_PAYLOAD')
+}
+
+function requireUInt(value, bits) {
+  const maximum = 2 ** bits - 1
+  if (!Number.isInteger(value) || value < 0 || value > maximum) fail('MALFORMED_PAYLOAD')
+}
+
+function requireUInt64(value) {
+  if (typeof value !== 'bigint' || value < 0n || value > 0xffffffffffffffffn) {
+    fail('MALFORMED_PAYLOAD')
+  }
 }
 
 function encodePayload(type, payload) {
   switch (type) {
     case MESSAGE_TYPES.HELLO:
+      requireUInt(payload.role, 8)
+      requireUInt(payload.firmwareMajor, 8)
+      requireUInt(payload.firmwareMinor, 8)
+      requireUInt(payload.firmwarePatch, 8)
+      requireUInt(payload.stateSchema, 8)
+      requireUInt(payload.capabilityFlags, 8)
       return Buffer.from([
         payload.role,
         payload.firmwareMajor,
@@ -366,6 +400,10 @@ function encodePayload(type, payload) {
       ])
 
     case MESSAGE_TYPES.PRESENCE_UPDATE: {
+      requireUInt(payload.presence, 8)
+      requireUInt(payload.mood, 8)
+      requireUInt(payload.energy, 8)
+      requireUInt(payload.friendCount, 16)
       const encoded = Buffer.alloc(6)
       encoded[0] = payload.presence
       encoded[1] = payload.mood
@@ -375,11 +413,16 @@ function encodePayload(type, payload) {
     }
 
     case MESSAGE_TYPES.PEER_LIST: {
+      if (!Array.isArray(payload.peers)) fail('MALFORMED_PAYLOAD')
+      if (payload.peers.length > CAPACITIES.MAX_PEERS) fail('MALFORMED_PAYLOAD')
       const encoded = Buffer.alloc(1 + payload.peers.length * 17)
       encoded[0] = payload.peers.length
 
       for (let index = 0; index < payload.peers.length; index++) {
         const offset = 1 + index * 17
+        requireObject(payload.peers[index])
+        requireFixedBuffer(payload.peers[index].omaId, FRAME.OMA_ID_BYTES)
+        requireUInt(payload.peers[index].presence, 8)
         payload.peers[index].omaId.copy(encoded, offset)
         encoded[offset + 16] = payload.peers[index].presence
       }
@@ -388,6 +431,7 @@ function encodePayload(type, payload) {
     }
 
     case MESSAGE_TYPES.INTERACTION_REQUEST:
+      requireUInt(payload.interactionType, 8)
       return Buffer.from([payload.interactionType])
 
     case MESSAGE_TYPES.INTERACTION_DECISION:
@@ -397,6 +441,8 @@ function encodePayload(type, payload) {
       return encodeInteractionReference(payload, 'result')
 
     case MESSAGE_TYPES.WORLD_EVENT: {
+      requireUInt64(payload.sequence)
+      requireUInt(payload.eventType, 8)
       const encoded = Buffer.alloc(9)
       encoded.writeBigUInt64BE(payload.sequence, 0)
       encoded[8] = payload.eventType
@@ -404,6 +450,9 @@ function encodePayload(type, payload) {
     }
 
     case MESSAGE_TYPES.ACK: {
+      requireFixedBuffer(payload.acknowledgedSourceId, FRAME.OMA_ID_BYTES)
+      requireFixedBuffer(payload.acknowledgedMessageId, FRAME.MESSAGE_ID_BYTES)
+      requireUInt(payload.status, 8)
       const encoded = Buffer.alloc(25)
       payload.acknowledgedSourceId.copy(encoded, 0)
       payload.acknowledgedMessageId.copy(encoded, 16)
@@ -412,7 +461,12 @@ function encodePayload(type, payload) {
     }
 
     case MESSAGE_TYPES.ERROR: {
+      requireFixedBuffer(payload.relatedSourceId, FRAME.OMA_ID_BYTES)
+      requireFixedBuffer(payload.relatedMessageId, FRAME.MESSAGE_ID_BYTES)
+      requireUInt(payload.errorCode, 16)
+      if (typeof payload.detail !== 'string') fail('MALFORMED_PAYLOAD')
       const detail = Buffer.from(payload.detail, 'utf8')
+      if (detail.length > CAPACITIES.MAX_ERROR_DETAIL_BYTES) fail('MALFORMED_PAYLOAD')
       const encoded = Buffer.alloc(27 + detail.length)
       payload.relatedSourceId.copy(encoded, 0)
       payload.relatedMessageId.copy(encoded, 16)
@@ -423,11 +477,14 @@ function encodePayload(type, payload) {
     }
 
     default:
-      throw new TypeError(`Unknown message type: ${type}`)
+      fail('UNKNOWN_MESSAGE_TYPE')
   }
 }
 
 function encodeInteractionReference(payload, valueName) {
+  requireFixedBuffer(payload.requestSourceId, FRAME.OMA_ID_BYTES)
+  requireFixedBuffer(payload.requestMessageId, FRAME.MESSAGE_ID_BYTES)
+  requireUInt(payload[valueName], 8)
   const encoded = Buffer.alloc(25)
   payload.requestSourceId.copy(encoded, 0)
   payload.requestMessageId.copy(encoded, 16)

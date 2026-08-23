@@ -7,6 +7,9 @@ class BleLink {
     createReassembler = createFragmentReassembler,
     setWriteTimer = setTimeout,
     clearWriteTimer = clearTimeout,
+    setReconnectTimer = setTimeout,
+    clearReconnectTimer = clearTimeout,
+    expectedOmaId = null,
     onState = noop,
     onEvent = noop,
     onError = noop
@@ -18,6 +21,12 @@ class BleLink {
     this.reassembler = createReassembler({ onError: (error) => this._fail(error) })
     this.setWriteTimer = setWriteTimer
     this.clearWriteTimer = clearWriteTimer
+    this.setReconnectTimer = setReconnectTimer
+    this.clearReconnectTimer = clearReconnectTimer
+    this.expectedOmaId = expectedOmaId
+    this.reconnectTimer = null
+    this.reconnectAttempt = 0
+    this.generation = 0
 
     this.central = null
     this.peripheral = null
@@ -62,6 +71,8 @@ class BleLink {
   destroy() {
     if (this.destroyed) return
     this.destroyed = true
+    this.generation++
+    this._clearReconnectTimer()
     this._cancelOutbound(new Error('oma BLE link destroyed'))
     const releaseError = this._releaseResources()
     this._setState('destroyed')
@@ -89,10 +100,13 @@ class BleLink {
       return
     }
 
-    if (this.selected || this.peripheral) {
-      this._fail(new Error(`bluetooth state changed to ${state}`))
-      return
+    this.generation++
+    this._clearReconnectTimer()
+    this._cancelOutbound(new Error(`bluetooth state changed to ${state}`))
+    if (this.peripheral && this.central) {
+      this._callNative(() => this.central.disconnect(this.peripheral))
     }
+    this._clearGatt()
 
     if (this.scanning && !this._callNative(() => this.central.stopScan())) return
     this.scanning = false
@@ -191,7 +205,13 @@ class BleLink {
     }
 
     try {
-      this.status = parseStatus(data)
+      const parsed = parseStatus(data)
+      if (this.expectedOmaId !== null && parsed.omaId !== this.expectedOmaId) {
+        this._rejectCandidate(parsed.omaId)
+        return
+      }
+      if (this.expectedOmaId === null) this.expectedOmaId = parsed.omaId
+      this.status = parsed
       this.omaId = this.status.omaId
       this._maybeConnected()
     } catch (error) {
@@ -275,22 +295,17 @@ class BleLink {
 
   _onDisconnect(peripheral) {
     if (this.destroyed || this.failed) return
-    if (peripheral && this.peripheral && peripheral.id !== this.peripheral.id) return
+    if (peripheral && this.peripheral === null) return
+    if (peripheral && peripheral !== this.peripheral) return
 
     const omaId = this.omaId
     this._cancelOutbound(new Error('oma BLE disconnected'))
     this.reassembler.reset()
-    this.peripheral = null
-    this.selected = null
-    this.service = null
-    this.commandCharacteristic = null
-    this.eventCharacteristic = null
-    this.statusCharacteristic = null
-    this.status = null
-    this.omaId = null
-    this.notifying = false
+    this.generation++
+    this._clearGatt()
     this.nextTransferId = 1
     this._setState('disconnected', { omaId })
+    this._scheduleReconnect()
   }
 
   _maybeConnected() {
@@ -305,6 +320,52 @@ class BleLink {
       return
     }
     this._setState('connected', { omaId: this.omaId, status: this.status })
+    this.reconnectAttempt = 0
+  }
+
+  _rejectCandidate(omaId) {
+    const peripheral = this.peripheral
+    this.generation++
+    if (peripheral && this.central) this._callNative(() => this.central.disconnect(peripheral))
+    try {
+      peripheral?.destroy()
+    } catch (error) {
+      this.onError(error)
+    }
+    this._clearGatt()
+    this._setState('candidate-rejected', { omaId })
+    this._scheduleReconnect()
+  }
+
+  _clearGatt() {
+    this.peripheral = null
+    this.selected = null
+    this.service = null
+    this.commandCharacteristic = null
+    this.eventCharacteristic = null
+    this.statusCharacteristic = null
+    this.status = null
+    this.omaId = null
+    this.notifying = false
+  }
+
+  _scheduleReconnect() {
+    if (this.destroyed || this.reconnectTimer !== null || this.central?.state !== 'poweredOn') {
+      return
+    }
+    const delay = Math.min(1000 * 2 ** this.reconnectAttempt++, 8000)
+    const generation = this.generation
+    this._setState('reconnecting', { delay })
+    this.reconnectTimer = this.setReconnectTimer(() => {
+      if (this.destroyed || generation !== this.generation) return
+      this.reconnectTimer = null
+      this._startScan()
+    }, delay)
+  }
+
+  _clearReconnectTimer() {
+    if (this.reconnectTimer !== null) this.clearReconnectTimer(this.reconnectTimer)
+    this.reconnectTimer = null
   }
 
   _isActivePeripheral(peripheral) {

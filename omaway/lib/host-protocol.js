@@ -4,7 +4,10 @@ const HOST_MESSAGE_TYPES = Object.freeze({
   APPLY_UPDATE: 'pear:apply-update',
   BLE_CONNECTED: 'ble:connected',
   BLE_DISCONNECTED: 'ble:disconnected',
-  OMA_EVENT: 'oma:event'
+  OMA_EVENT: 'oma:event',
+  BLE_WRITE_RESULT: 'ble:write-result',
+  WORLD_MOOD_BOOST: 'world:mood-boost',
+  SHUTDOWN: 'worker:shutdown'
 })
 
 const MAX_IPC_MESSAGE_BYTES = 1024
@@ -54,6 +57,8 @@ function decodeHostMessage(data) {
 function encodePayload(type, payload) {
   switch (type) {
     case HOST_MESSAGE_TYPES.APPLY_UPDATE:
+    case HOST_MESSAGE_TYPES.WORLD_MOOD_BOOST:
+    case HOST_MESSAGE_TYPES.SHUTDOWN:
       if (payload !== null) malformedPayload(type)
       return null
 
@@ -65,12 +70,20 @@ function encodePayload(type, payload) {
     case HOST_MESSAGE_TYPES.OMA_EVENT:
       assertFrame(payload?.frame, type)
       return { frame: payload.frame.toString('base64') }
+
+    case HOST_MESSAGE_TYPES.BLE_WRITE_RESULT:
+      assertBleWriteResult(payload, type)
+      return payload.ok
+        ? { operationId: payload.operationId, ok: true }
+        : { operationId: payload.operationId, ok: false, error: payload.error }
   }
 }
 
 function decodePayload(type, payload) {
   switch (type) {
     case HOST_MESSAGE_TYPES.APPLY_UPDATE:
+    case HOST_MESSAGE_TYPES.WORLD_MOOD_BOOST:
+    case HOST_MESSAGE_TYPES.SHUTDOWN:
       if (payload !== null) malformedPayload(type)
       return null
 
@@ -87,6 +100,12 @@ function decodePayload(type, payload) {
       assertFrame(frame, type)
       return { frame }
     }
+
+    case HOST_MESSAGE_TYPES.BLE_WRITE_RESULT:
+      assertBleWriteResult(payload, type)
+      return payload.ok
+        ? { operationId: payload.operationId, ok: true }
+        : { operationId: payload.operationId, ok: false, error: payload.error }
   }
 }
 
@@ -107,6 +126,26 @@ function assertKnownType(type) {
 
 function assertOmaId(omaId, type) {
   if (typeof omaId !== 'string' || !/^[0-9a-f]{32}$/.test(omaId) || /^0+$/.test(omaId)) {
+    malformedPayload(type)
+  }
+}
+
+function assertBleWriteResult(payload, type) {
+  if (
+    !Number.isInteger(payload?.operationId) ||
+    payload.operationId < 1 ||
+    payload.operationId > 0xffffffff
+  ) {
+    malformedPayload(type)
+  }
+  if (typeof payload.ok !== 'boolean') malformedPayload(type)
+  if (payload.ok) {
+    if (Object.prototype.hasOwnProperty.call(payload, 'error')) malformedPayload(type)
+  } else if (
+    typeof payload.error !== 'string' ||
+    Buffer.byteLength(payload.error) < 1 ||
+    Buffer.byteLength(payload.error) > 64
+  ) {
     malformedPayload(type)
   }
 }

@@ -1,16 +1,18 @@
 const { test } = require('brittle')
 const os = require('bare-os')
 const path = require('bare-path')
+const createTestnet = require('hyperdht/testnet')
 const { fragmentFrame } = require('../lib/ble-codec')
 const {
   BLE,
+  ERROR_CODES,
   FLAGS,
   INTERACTIONS,
   MESSAGE_TYPES,
   PROTOCOL_VERSION,
   TIMEOUTS_MS
 } = require('../lib/protocol-constants')
-const { encodeFrame } = require('../lib/protocol-codec')
+const { decodeFrame, encodeFrame } = require('../lib/protocol-codec')
 const App = require('../app')
 
 class FakeEmitter {
@@ -345,7 +347,7 @@ test('ble link reaches connected state through the oma gatt service', (t) => {
   t.alike(events, [notification])
 
   central.emit('disconnect', peripheral)
-  t.is(link.state, 'disconnected')
+  t.is(link.state, 'reconnecting')
 
   link.destroy()
   t.ok(central.destroyed)
@@ -358,6 +360,7 @@ test('ble link reaches connected state through the oma gatt service', (t) => {
       'discovering-characteristics',
       'connected',
       'disconnected',
+      'reconnecting',
       'destroyed'
     ]
   )
@@ -662,9 +665,9 @@ test('ble link rejects an outbound transfer on disconnect', async (t) => {
   await Promise.resolve()
 
   t.is(rejected?.message, 'oma BLE disconnected')
-  t.is(link.state, 'disconnected')
+  t.is(link.state, 'reconnecting')
   peripheral.emit('write', command)
-  t.is(link.state, 'disconnected')
+  t.is(link.state, 'reconnecting')
 })
 
 test('ble link rejects an outbound transfer on shutdown', async (t) => {
@@ -814,7 +817,7 @@ test('loss of notification subscription fails the connected link', (t) => {
   t.ok(central.destroyed)
 })
 
-test('bluetooth power loss fails the active link', (t) => {
+test('bluetooth power loss waits and resumes selection', (t) => {
   const { BleLink } = require('../lib/ble-link')
   const central = new FakeCentral()
   const states = []
@@ -838,29 +841,41 @@ test('bluetooth power loss fails the active link', (t) => {
 
   central.emit('stateChange', 'poweredOff')
 
-  t.is(link.state, 'error')
-  t.is(errors.length, 1)
-  t.is(states.at(-1).omaId, '000102030405060708090a0b0c0d0e0f')
-  t.ok(central.destroyed)
+  t.is(link.state, 'waiting-for-bluetooth')
+  t.is(errors.length, 0)
+  t.is(states.at(-1).bluetoothState, 'poweredOff')
+  t.absent(central.destroyed)
+
+  central.emit('stateChange', 'poweredOn')
+  t.is(link.state, 'scanning')
 })
 
 test(
   'app owns ble lifecycle and forwards link state through ipc',
   { timeout: 10000 },
   async (t) => {
+    const testnet = await createTestnet(3, { host: '127.0.0.1' })
+    const bootstrap = testnet.bootstrap.map(({ host, port }) => ({ host, port }))
+    const storage = path.join(os.tmpdir(), `omaway-ble-app-${Date.now()}`)
     let callbacks = null
     let started = false
     let destroyed = false
+    let writtenFrame = null
     const bleLink = {
       start() {
         started = true
       },
       destroy() {
         destroyed = true
+      },
+      sendFrame(frame) {
+        writtenFrame = Buffer.from(frame)
+        return Promise.resolve()
       }
     }
     const app = new App({
-      dir: path.join(os.tmpdir(), `omaway-ble-app-${Date.now()}`),
+      dir: storage,
+      config: { role: 'publisher', world: null, oma: null, storage, updates: false, bootstrap },
       app: null,
       updates: false,
       version: '0.1.1',
@@ -886,10 +901,15 @@ test(
 
       const notification = makeInteractionRequest()
       const bleEvent = waitForEvent(app, 'ble-event')
-      const routeResult = waitForEvent(app, 'route-result')
       callbacks.onEvent(notification)
       t.alike(await bleEvent, notification)
-      t.alike(await routeResult, notification)
+      await waitFor(() => writtenFrame !== null)
+      const request = decodeFrame(notification)
+      const response = decodeFrame(writtenFrame)
+      t.is(response.type, MESSAGE_TYPES.ERROR)
+      t.is(response.payload.errorCode, ERROR_CODES.DESTINATION_UNAVAILABLE)
+      t.alike(response.payload.relatedSourceId, request.sourceId)
+      t.alike(response.payload.relatedMessageId, request.messageId)
 
       const disconnected = waitForMessage(app, `ble disconnected: ${omaId}`)
       callbacks.onState({ state: 'disconnected', omaId })
@@ -907,6 +927,7 @@ test(
       return
     } finally {
       await app.close()
+      await testnet.destroy()
     }
 
     t.ok(destroyed, 'ble link destroyed')
@@ -916,6 +937,18 @@ test(
     )
   }
 )
+
+function waitFor(predicate, timeout = 3000) {
+  return new Promise((resolve, reject) => {
+    const started = Date.now()
+    const poll = () => {
+      if (predicate()) return resolve()
+      if (Date.now() - started >= timeout) return reject(new Error('condition did not become true'))
+      setTimeout(poll, 10)
+    }
+    poll()
+  })
+}
 
 function discoverGatt(link, central, discovered, peripheral, service, characteristics) {
   link.start()

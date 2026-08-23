@@ -1,41 +1,42 @@
-import { command, flag, summary } from 'paparam'
-import { persistent } from 'bare-storage'
 import process from 'bare-process'
 import os from 'bare-os'
-import { isWindows } from 'which-runtime'
 import path from 'bare-path'
+import { isWindows } from 'which-runtime'
 import pkg from './package.json'
-import App from './app.js'
-import ble from './lib/ble-link.js'
+import cli from './lib/cli.js'
+import consoleCommands from './lib/console-commands.js'
+import statusView from './lib/status-view.js'
 
 const appName = pkg.productName || pkg.name
 const isDev = path.basename(Bare.argv[0]) === (isWindows ? 'bare.exe' : 'bare')
 
-const cmd = command(
-  appName,
-  summary(pkg.description),
-  flag('--version|-v', 'Print the current version'),
-  flag('--storage <dir>', 'custom storage directory'),
-  flag('--no-updates', 'disable OTA updates for this run')
-)
+let parsed
+try {
+  parsed = cli.parseCli(Bare.argv.slice(isDev ? 2 : 1))
+} catch (err) {
+  console.error(err.message)
+  Bare.exit(1)
+}
 
-cmd.parse(Bare.argv.slice(isDev ? 2 : 1))
-if (cmd.flags.help) Bare.exit()
-if (cmd.flags.version) {
-  console.log(`${appName} v${pkg.version}`)
+if (parsed.action !== 'run') {
+  console.log(parsed.text)
   Bare.exit()
 }
 
-const updates = cmd.flags.updates
-const storage = cmd.flags.storage || (isDev ? null : path.join(persistent(), appName))
-const dir = storage || path.join(os.tmpdir(), 'pear', appName)
+const [{ default: App }, { default: ble }] = await Promise.all([
+  import('./app.js'),
+  import('./lib/ble-link.js')
+])
+const config = parsed.config
+let latestStatus = null
 
-console.log(`Updates: ${updates === false ? 'disabled' : 'enabled'}`)
+console.log(`Updates: ${config.updates === false ? 'disabled' : 'enabled'}`)
 
 const app = new App({
-  dir,
+  dir: config.storage,
+  config,
   app: isDev ? null : os.execPath(),
-  updates,
+  updates: config.updates,
   version: pkg.version,
   upgrade: pkg.upgrade,
   name: isWindows ? appName + '.exe' : appName,
@@ -45,6 +46,10 @@ const app = new App({
 })
 
 app.on('message', (message) => console.log(message))
+app.on('status', (status) => {
+  latestStatus = status
+  console.log(statusView.formatStatus(status))
+})
 app.on('ble-state', (state) =>
   console.log('[ble]', state.state, state.omaId || state.bluetoothState || '')
 )
@@ -57,15 +62,71 @@ app.on('update-applied', () =>
 )
 app.on('error', (err) => console.error('[app:error]', err))
 
-process.on('SIGHUP', () => app.exit(129))
-process.on('SIGINT', () => app.exit(130))
-process.on('SIGQUIT', () => app.exit(131))
-process.on('SIGTERM', () => app.exit(143))
+let shuttingDown = null
+let controller = null
+function shutdown(code = 0) {
+  if (shuttingDown) return shuttingDown
+  shuttingDown = (async () => {
+    if (controller) await controller.close()
+    await app.exit(code)
+  })()
+  return shuttingDown
+}
+
+process.on('SIGHUP', () => shutdown(129))
+process.on('SIGINT', () => shutdown(130))
+process.on('SIGQUIT', () => shutdown(131))
+process.on('SIGTERM', () => shutdown(143))
 
 try {
   await app.ready()
   console.log('\nCLI ready. Press Ctrl+C to stop.\n')
+  if (process.stdin.isTTY === true) startConsole()
 } catch (err) {
   console.error('[app:error]', err)
   await app.close().finally(() => Bare.exit(1))
+}
+
+function startConsole() {
+  controller = consoleCommands.createConsoleController({
+    role: config.role,
+    status() {
+      return { type: 'status', status: latestStatus }
+    },
+    moodBoost: () => app.moodBoost(),
+    quit() {
+      setTimeout(() => shutdown(0), 0)
+    }
+  })
+  let buffered = ''
+  process.stdin.on('data', (chunk) => {
+    buffered += chunk.toString()
+    let newline
+    while ((newline = buffered.indexOf('\n')) !== -1) {
+      const line = buffered.slice(0, newline)
+      buffered = buffered.slice(newline + 1)
+      controller.execute(line).then(printConsoleResult, (error) => console.error(error.message))
+    }
+  })
+  process.stdin.resume()
+  printHelp()
+}
+
+function printConsoleResult(result) {
+  if (result.type === 'help') return printHelp()
+  if (result.type === 'status') {
+    return console.log(
+      result.status ? statusView.formatStatus(result.status) : 'status unavailable'
+    )
+  }
+  if (result.type === 'invalid') return console.error(result.message || result.code)
+  if (result.type === 'mood-boost') {
+    console.log('[world] mood-boost command sent')
+  }
+}
+
+function printHelp() {
+  const commands = ['status', 'help', 'quit']
+  if (config.role === 'publisher') commands.push('mood-boost')
+  console.log(commands.join('\n'))
 }
