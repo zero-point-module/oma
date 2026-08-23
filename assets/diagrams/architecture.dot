@@ -1,0 +1,69 @@
+digraph OmaArchitecture {
+  graph [
+    rankdir=LR,
+    bgcolor="#fffdf8",
+    pad="0.45",
+    nodesep="0.48",
+    ranksep="0.72",
+    splines=polyline,
+    fontname="Helvetica",
+    fontcolor="#3a1822",
+    label="Oma interaction path",
+    labelloc=t,
+    fontsize=22
+  ];
+
+  node [
+    shape=rect,
+    style="rounded,filled",
+    fontname="Helvetica",
+    fontsize=12,
+    fontcolor="#1f2937",
+    penwidth=1.8,
+    margin="0.18,0.12"
+  ];
+
+  edge [
+    fontname="Helvetica",
+    fontsize=10,
+    fontcolor="#475569",
+    color="#64748b",
+    penwidth=1.8,
+    arrowsize=0.75
+  ];
+
+  oma_a [
+    label="Oma A\nEmbedded computer\nNative application",
+    fillcolor="#fef3c7",
+    color="#d97706"
+  ];
+
+  omaway_a [
+    label="Omaway A\nHost computer\nBare + Pear",
+    fillcolor="#ede9fe",
+    color="#7c3aed"
+  ];
+
+  pear_route [
+    label="Pear world network\nHyperswarm + oma/1\nHypercore replication",
+    fillcolor="#dbeafe",
+    color="#2563eb"
+  ];
+
+  omaway_b [
+    label="Omaway B\nHost computer\nBare + Pear",
+    fillcolor="#ede9fe",
+    color="#7c3aed"
+  ];
+
+  oma_b [
+    label="Oma B\nEmbedded computer\nNative application",
+    fillcolor="#fef3c7",
+    color="#d97706"
+  ];
+
+  oma_a -> omaway_a [dir=both, label="BLE"];
+  omaway_a -> pear_route [dir=both, label="oma/1"];
+  pear_route -> omaway_b [dir=both];
+  omaway_b -> oma_b [dir=both, label="BLE"];
+}

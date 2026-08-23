@@ -1,0 +1,63 @@
+digraph OmaBleFlow {
+  graph [
+    rankdir=LR,
+    bgcolor="#fffdf8",
+    pad="0.45",
+    nodesep="0.38",
+    ranksep="0.60",
+    splines=polyline,
+    fontname="Helvetica",
+    fontcolor="#3a1822",
+    label="One Oma-to-Omaway BLE connection",
+    labelloc=t,
+    fontsize=22
+  ];
+
+  node [
+    shape=rect,
+    style="rounded,filled",
+    fontname="Helvetica",
+    fontsize=11,
+    fontcolor="#1f2937",
+    penwidth=1.7,
+    margin="0.15,0.10"
+  ];
+
+  edge [
+    color="#64748b",
+    penwidth=1.7,
+    arrowsize=0.72
+  ];
+
+  advertise [
+    label="1. Oma advertises\nthe Oma service UUID",
+    fillcolor="#fef3c7",
+    color="#d97706"
+  ];
+
+  scan [
+    label="2. Omaway scans\nfor the Oma service",
+    fillcolor="#dcfce7",
+    color="#16a34a"
+  ];
+
+  connect [
+    label="3. Omaway connects\nto one candidate",
+    fillcolor="#dbeafe",
+    color="#2563eb"
+  ];
+
+  discover [
+    label="4. Omaway discovers\nstatus, command, and event",
+    fillcolor="#dcfce7",
+    color="#16a34a"
+  ];
+
+  ready [
+    label="5. Omaway reads status\nvalidates the Oma ID\nand subscribes to events",
+    fillcolor="#ede9fe",
+    color="#7c3aed"
+  ];
+
+  advertise -> scan -> connect -> discover -> ready;
+}
