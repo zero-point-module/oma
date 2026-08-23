@@ -4,6 +4,7 @@ const { test } = require('brittle')
 const pkg = require('../package.json')
 
 require('./update-contract.test')
+require('./host-worker.test')
 
 const root = path.resolve(__dirname, '..')
 

@@ -1,6 +1,8 @@
 const FramedStream = require('framed-stream')
 const PearRuntime = require('pear-runtime')
 const ReadyResource = require('ready-resource')
+const { HOST_MESSAGE_TYPES, encodeHostMessage } = require('./lib/host-protocol')
+const { WORKER_MESSAGE_TYPES, decodeWorkerMessage } = require('./lib/worker-protocol')
 
 module.exports = class App extends ReadyResource {
   constructor({ dir, app, updates, version, upgrade, name }) {
@@ -26,7 +28,7 @@ module.exports = class App extends ReadyResource {
       this.dir,
       this.app || ''
     ])
-    this.pipe = new FramedStream(this.IPC)
+    this.pipe = new FramedStream(this.IPC, { bits: 16 })
 
     this.pipe.on('data', (data) => this._onmessage(data))
     this.pipe.on('error', (err) => this.emit('error', err))
@@ -49,30 +51,53 @@ module.exports = class App extends ReadyResource {
   }
 
   _onmessage(data) {
-    const message = data.toString()
+    let message
 
-    if (message === 'updating') {
-      this.emit('updating')
+    try {
+      message = decodeWorkerMessage(data)
+    } catch (error) {
+      this.emit('error', error)
       return
     }
 
-    if (message === 'updated') {
-      this.emit('updated')
-      this._send('pear:applyUpdate')
-      return
-    }
+    switch (message.type) {
+      case WORKER_MESSAGE_TYPES.PEAR_UPDATING:
+        this.emit('updating')
+        return
 
-    if (message === 'pear:updateApplied') {
-      this.emit('update-applied')
-      return
-    }
+      case WORKER_MESSAGE_TYPES.PEAR_UPDATED:
+        this.emit('updated')
+        this._send(encodeHostMessage(HOST_MESSAGE_TYPES.APPLY_UPDATE))
+        return
 
-    this.emit('message', message)
+      case WORKER_MESSAGE_TYPES.PEAR_UPDATE_APPLIED:
+        this.emit('update-applied')
+        return
+
+      case WORKER_MESSAGE_TYPES.ROUTE_RESULT:
+        this.emit('route-result', message.payload.frame)
+        return
+
+      case WORKER_MESSAGE_TYPES.WORKER_MESSAGE:
+        this.emit('message', message.payload.text)
+    }
   }
 
   _send(message) {
     if (this.pipe === null) return
     this.pipe.write(message)
+  }
+
+  bleConnected(omaId) {
+    this._send(encodeHostMessage(HOST_MESSAGE_TYPES.BLE_CONNECTED, { omaId }))
+  }
+
+  bleDisconnected(omaId) {
+    this._send(encodeHostMessage(HOST_MESSAGE_TYPES.BLE_DISCONNECTED, { omaId }))
+  }
+
+  forwardOmaEvent(frame) {
+    this._send(encodeHostMessage(HOST_MESSAGE_TYPES.OMA_EVENT, { frame }))
   }
 
   async exit(code = 0) {
