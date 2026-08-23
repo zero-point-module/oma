@@ -1,0 +1,21 @@
+{
+  "name": "oma-mobile-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build.mjs",
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "buffer": "^6.0.3",
+    "compact-encoding": "^3.3.2",
+    "hyperswarm": "^4.17.0",
+    "protomux": "^3.11.0",
+    "ws": "^8.21.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

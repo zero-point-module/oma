@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#080414" />
+    <meta name="description" content="A mobile Oma connected through an omaway gateway." />
+    <title>Oma Mobile</title>
+    <link rel="stylesheet" href="/app.css" />
+  </head>
+  <body>
+    <!--
+      THESIS: A personal creature is visibly alive inside the Oma network; this refuses a dashboard or device-control layout.
+      OWN-WORLD: Deep night, lavender signals, gold transfer paths, crisp pixel creatures, fine constellation lines.
+      STORY: The phone finds its gateway, sees Tex online, sends one real GREET frame, and receives the result.
+      FIRST VIEWPORT: Gateway state at top, Merle inside a live network field, Tex on the route, and one gold action at the thumb.
+      FORM: A single portrait operating surface derived from the supplied Constellation and High Noon states; mobile-oma-v1.
+      FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+    -->
+    <div class="night-field" aria-hidden="true"></div>
+    <main class="oma-app" id="app" data-phase="connecting">
+      <header class="topbar">
+        <a class="wordmark" href="/" aria-label="Oma home">oma</a>
+        <div class="gateway-state" id="gateway-state" role="status">
+          <span class="signal-dot"></span>
+          <span id="gateway-label">finding omaway</span>
+        </div>
+      </header>
+
+      <section class="network-stage" aria-labelledby="stage-title">
+        <h1 class="sr-only" id="stage-title">Your mobile Oma</h1>
+        <div class="orbit orbit-outer" aria-hidden="true"></div>
+        <div class="orbit orbit-inner" aria-hidden="true"></div>
+        <svg class="route-map" viewBox="0 0 360 420" aria-hidden="true">
+          <path class="route route-local" d="M180 298 C190 238 242 205 287 134" />
+          <path class="route route-away" d="M287 134 C244 79 184 62 119 76" />
+          <circle class="packet" cx="0" cy="0" r="3">
+            <animateMotion dur="2.4s" repeatCount="indefinite" path="M180 298 C190 238 242 205 287 134" />
+          </circle>
+        </svg>
+
+        <div class="gateway-node" aria-label="omaway gateway">
+          <span class="gateway-diamond"></span>
+          <span>omaway</span>
+        </div>
+
+        <div class="peer" id="peer" aria-label="Nearby Oma" hidden>
+          <span class="peer-portrait-wrap">
+            <img src="/assets/tex.png" alt="" class="peer-portrait" id="peer-portrait" />
+            <span class="presence-dot"></span>
+          </span>
+          <span class="peer-name" id="peer-name">Oma</span>
+          <span class="peer-presence" id="peer-presence">waiting</span>
+        </div>
+
+        <div class="local-oma">
+          <div class="creature-aura" aria-hidden="true"></div>
+          <img src="/assets/merle.png" alt="Your Oma" class="local-creature" id="local-creature" />
+          <div class="identity-line">
+            <strong id="local-name">Merle</strong>
+            <span><span id="local-kind">your phone oma</span> · <span id="short-id">------</span></span>
+          </div>
+        </div>
+
+        <div class="result-signal" id="result-signal" aria-live="polite"></div>
+      </section>
+
+      <section class="action-zone" aria-label="Oma interaction">
+        <div class="action-copy">
+          <p class="state-line" id="state-line">Finding a path through omaway…</p>
+          <p class="state-detail" id="state-detail">Your identity stays on this phone.</p>
+        </div>
+        <button class="greet-button" id="greet-button" type="button" disabled>
+          <span class="button-spark" aria-hidden="true"></span>
+          <span id="greet-label">Greet Tex</span>
+        </button>
+      </section>
+
+      <footer class="session-footer">
+        <span>protocol 1</span>
+        <span class="footer-route">phone <i></i> omaway <i></i> oma</span>
+      </footer>
+    </main>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
