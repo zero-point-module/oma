@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "authority": "independent visual targets; never implementation goldens",
+  "screens": [
+    {
+      "scene": "home-disconnected",
+      "variant": "home-disconnected",
+      "png": "screens/home-disconnected.png",
+      "sheet": "screens/home-disconnected.md"
+    },
+    {
+      "scene": "home-disconnected",
+      "variant": "home-disconnected-missing-profile",
+      "png": "screens/home-disconnected-missing-profile.png",
+      "sheet": "screens/home-disconnected-missing-profile.md"
+    },
+    {
+      "scene": "home-connected",
+      "variant": "home-connected",
+      "png": "screens/home-connected.png",
+      "sheet": "screens/home-connected.md"
+    },
+    {
+      "scene": "home-connected",
+      "variant": "home-connected-zero-peers",
+      "png": "screens/home-connected-zero-peers.png",
+      "sheet": "screens/home-connected-zero-peers.md"
+    },
+    {
+      "scene": "peer-select",
+      "variant": "peer-select",
+      "png": "screens/peer-select.png",
+      "sheet": "screens/peer-select.md"
+    },
+    {
+      "scene": "peer-select",
+      "variant": "peer-select-max-collision",
+      "png": "screens/peer-select-max-collision.png",
+      "sheet": "screens/peer-select-max-collision.md"
+    },
+    {
+      "scene": "outgoing-pending",
+      "variant": "outgoing-pending",
+      "png": "screens/outgoing-pending.png",
+      "sheet": "screens/outgoing-pending.md"
+    },
+    {
+      "scene": "outgoing-pending",
+      "variant": "outgoing-pending-zero",
+      "png": "screens/outgoing-pending-zero.png",
+      "sheet": "screens/outgoing-pending-zero.md"
+    },
+    {
+      "scene": "incoming-greet",
+      "variant": "incoming-greet-select-focus",
+      "png": "screens/incoming-greet-select-focus.png",
+      "sheet": "screens/incoming-greet-select-focus.md"
+    },
+    {
+      "scene": "incoming-greet",
+      "variant": "incoming-greet-cancel-pressed",
+      "png": "screens/incoming-greet-cancel-pressed.png",
+      "sheet": "screens/incoming-greet-cancel-pressed.md"
+    },
+    {
+      "scene": "result-accepted",
+      "variant": "result-accepted",
+      "png": "screens/result-accepted.png",
+      "sheet": "screens/result-accepted.md"
+    },
+    {
+      "scene": "result-accepted",
+      "variant": "result-accepted-collision-id",
+      "png": "screens/result-accepted-collision-id.png",
+      "sheet": "screens/result-accepted-collision-id.md"
+    },
+    {
+      "scene": "result-rejected",
+      "variant": "result-rejected",
+      "png": "screens/result-rejected.png",
+      "sheet": "screens/result-rejected.md"
+    },
+    {
+      "scene": "result-rejected",
+      "variant": "result-rejected-missing-profile",
+      "png": "screens/result-rejected-missing-profile.png",
+      "sheet": "screens/result-rejected-missing-profile.md"
+    },
+    {
+      "scene": "result-other",
+      "variant": "result-other-timeout",
+      "png": "screens/result-other-timeout.png",
+      "sheet": "screens/result-other-timeout.md"
+    },
+    {
+      "scene": "result-other",
+      "variant": "result-other-failed",
+      "png": "screens/result-other-failed.png",
+      "sheet": "screens/result-other-failed.md"
+    },
+    {
+      "scene": "world-mood-boost",
+      "variant": "world-mood-boost",
+      "png": "screens/world-mood-boost.png",
+      "sheet": "screens/world-mood-boost.md"
+    },
+    {
+      "scene": "world-mood-boost",
+      "variant": "world-mood-boost-interrupted",
+      "png": "screens/world-mood-boost-interrupted.png",
+      "sheet": "screens/world-mood-boost-interrupted.md"
+    },
+    {
+      "scene": "protocol-error",
+      "variant": "protocol-error-min",
+      "png": "screens/protocol-error-min.png",
+      "sheet": "screens/protocol-error-min.md"
+    },
+    {
+      "scene": "protocol-error",
+      "variant": "protocol-error-max-gap",
+      "png": "screens/protocol-error-max-gap.png",
+      "sheet": "screens/protocol-error-max-gap.md"
+    },
+    {
+      "scene": "protocol-error",
+      "variant": "protocol-error-unknown",
+      "png": "screens/protocol-error-unknown.png",
+      "sheet": "screens/protocol-error-unknown.md"
+    }
+  ]
+}

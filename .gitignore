@@ -1,4 +1,8 @@
 /docs
+/omay/build/
+/omay/simulator/build/
+.pytest_cache/
+**/__pycache__/
 .DS_Store
 .tools
 skills

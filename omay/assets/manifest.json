@@ -1,0 +1,329 @@
+{
+  "assets": [
+    {
+      "c_file": "generated/oma_sprite_bunny_idle1_128.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "e13cb074570925bf663a3206576bda25291f45842aa0f78e37d0dabb95d0ddc4",
+      "dimensions": [
+        128,
+        128
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 17408,
+      "generated_sha256": "063b205a5035b2e150b3ff8ea1cb66995c9e0b4b18c3ed6af7efea262f7d50d4",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_bunny",
+      "size": 128,
+      "source": "sprites/oma_bunny/idle1.png",
+      "source_sha256": "599c831a42969ffd24fd10686fd58b031b34a19510ceba6d99ffb0dab4c3dc77",
+      "symbol": "oma_sprite_bunny_idle1_128"
+    },
+    {
+      "c_file": "generated/oma_sprite_bunny_idle1_64.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "70636663e33163e89b00cc54021ef7a08c846df539142c6da3129ef10884b79d",
+      "dimensions": [
+        64,
+        64
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 5120,
+      "generated_sha256": "3a261b84f5bf5827e8acc7702dd237eb94b193af67f07c84d6d100db1d7ceefb",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_bunny",
+      "size": 64,
+      "source": "sprites/oma_bunny/idle1.png",
+      "source_sha256": "599c831a42969ffd24fd10686fd58b031b34a19510ceba6d99ffb0dab4c3dc77",
+      "symbol": "oma_sprite_bunny_idle1_64"
+    },
+    {
+      "c_file": "generated/oma_sprite_bunny_idle1_32.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "b089c0bc11db706751210b4057809d944a3c3f3899722542c18044ae0e26a5a3",
+      "dimensions": [
+        32,
+        32
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 2048,
+      "generated_sha256": "f12b884f2c0b9f2040d8b542ef1dbac9f0c58d114e7565a6c32428f99de1241a",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_bunny",
+      "size": 32,
+      "source": "sprites/oma_bunny/idle1.png",
+      "source_sha256": "599c831a42969ffd24fd10686fd58b031b34a19510ceba6d99ffb0dab4c3dc77",
+      "symbol": "oma_sprite_bunny_idle1_32"
+    },
+    {
+      "c_file": "generated/oma_sprite_bunny_idle1_16.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "cf7a68e6013c63e3fa1fa555be6b335fa527587e1f7b8dd024b2d97d1068cdeb",
+      "dimensions": [
+        16,
+        16
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 1280,
+      "generated_sha256": "88bf636c3fd174c46c8bb5a2e5edfb56bb09ff656b28e2516b37b03c066f1162",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_bunny",
+      "size": 16,
+      "source": "sprites/oma_bunny/idle1.png",
+      "source_sha256": "599c831a42969ffd24fd10686fd58b031b34a19510ceba6d99ffb0dab4c3dc77",
+      "symbol": "oma_sprite_bunny_idle1_16"
+    },
+    {
+      "c_file": "generated/oma_sprite_carpincho_idle1_128.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "209faaa3d89400bbcfaeb064d09e629b4e862d9f025144f5dada919451891178",
+      "dimensions": [
+        128,
+        128
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 17408,
+      "generated_sha256": "b637e1e4b99437f402e89bb83961cfb380c72b7106734e312b71a3a346b5af93",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_carpincho",
+      "size": 128,
+      "source": "sprites/oma_carpincho/idle1.png",
+      "source_sha256": "645cbdb8e45870fe1610b6fb2689f2ebc8a154508c44efd1402420b671f2bbc3",
+      "symbol": "oma_sprite_carpincho_idle1_128"
+    },
+    {
+      "c_file": "generated/oma_sprite_carpincho_idle1_64.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "4ab71799580fdb0a31267095a08e6862b904795a234425c7c1e00d5e26eb3c4d",
+      "dimensions": [
+        64,
+        64
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 5120,
+      "generated_sha256": "53a0fb942b2e30d1639467eae6e1b8656b76b6c77e33fdabca34e0e11f7cedbe",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_carpincho",
+      "size": 64,
+      "source": "sprites/oma_carpincho/idle1.png",
+      "source_sha256": "645cbdb8e45870fe1610b6fb2689f2ebc8a154508c44efd1402420b671f2bbc3",
+      "symbol": "oma_sprite_carpincho_idle1_64"
+    },
+    {
+      "c_file": "generated/oma_sprite_carpincho_idle1_32.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "2fba5155892fcbc9b5cc62277d8da56b207005e149e89bbe80827fba5214d8fd",
+      "dimensions": [
+        32,
+        32
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 2048,
+      "generated_sha256": "471c0e44da0d410936156fbdd44e337977ae1a7e85fad09f3a21f8fcb8ae8e59",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_carpincho",
+      "size": 32,
+      "source": "sprites/oma_carpincho/idle1.png",
+      "source_sha256": "645cbdb8e45870fe1610b6fb2689f2ebc8a154508c44efd1402420b671f2bbc3",
+      "symbol": "oma_sprite_carpincho_idle1_32"
+    },
+    {
+      "c_file": "generated/oma_sprite_carpincho_idle1_16.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "9f49df71d2934fe6e392a955a110832e5051806909a695f4ffecd89d834a76e4",
+      "dimensions": [
+        16,
+        16
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 1280,
+      "generated_sha256": "d6374fa0f95bf8e680e5742e7e1ae4d53f4d0de9d14f947e8a933eb768cb7170",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_carpincho",
+      "size": 16,
+      "source": "sprites/oma_carpincho/idle1.png",
+      "source_sha256": "645cbdb8e45870fe1610b6fb2689f2ebc8a154508c44efd1402420b671f2bbc3",
+      "symbol": "oma_sprite_carpincho_idle1_16"
+    },
+    {
+      "c_file": "generated/oma_sprite_dwarf_idle1_128.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "056e7383353e1cf55aaf61e97bc1b4a6a398452355ab5f50913ffbb44bbcecb7",
+      "dimensions": [
+        128,
+        128
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 17408,
+      "generated_sha256": "69ae5dfeef46a87424fc496ca43210c0cd372276db388f1544761277d29eb511",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_dwarf",
+      "size": 128,
+      "source": "sprites/oma_dwarf/idle1.png",
+      "source_sha256": "5be180a4628b653d1e3e6884ce4b44e4191d9bb7072379c33fb26d9580cf311e",
+      "symbol": "oma_sprite_dwarf_idle1_128"
+    },
+    {
+      "c_file": "generated/oma_sprite_dwarf_idle1_64.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "93f9e0387572871f2b73c696f55faca75ced9a4417cac7113252e7f9ed2fd9cd",
+      "dimensions": [
+        64,
+        64
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 5120,
+      "generated_sha256": "ad388bc3ae8e032bc907d0b5a3d26d964c1c5a3ac694efae3f6e7b7936d21cde",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_dwarf",
+      "size": 64,
+      "source": "sprites/oma_dwarf/idle1.png",
+      "source_sha256": "5be180a4628b653d1e3e6884ce4b44e4191d9bb7072379c33fb26d9580cf311e",
+      "symbol": "oma_sprite_dwarf_idle1_64"
+    },
+    {
+      "c_file": "generated/oma_sprite_dwarf_idle1_32.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "d57fd40d49711d24fd5711e6e2d41f245497a6fc35f11267bc19b1d3d1ba309e",
+      "dimensions": [
+        32,
+        32
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 2048,
+      "generated_sha256": "38408092b65e1eb0dd4e030a7f5935d1bc94a9bdc0ce2ad2be7ac8d447b34865",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_dwarf",
+      "size": 32,
+      "source": "sprites/oma_dwarf/idle1.png",
+      "source_sha256": "5be180a4628b653d1e3e6884ce4b44e4191d9bb7072379c33fb26d9580cf311e",
+      "symbol": "oma_sprite_dwarf_idle1_32"
+    },
+    {
+      "c_file": "generated/oma_sprite_dwarf_idle1_16.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "bb4bdb26ff37c016ef39f03294881392f2f6b1b4bf54fc080a9ca6f323d7d426",
+      "dimensions": [
+        16,
+        16
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 1280,
+      "generated_sha256": "e9c78d711c1ba8fb91b7a35ee16b99e1b115e6750a7a25322a55a81eab6ca3ee",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_dwarf",
+      "size": 16,
+      "source": "sprites/oma_dwarf/idle1.png",
+      "source_sha256": "5be180a4628b653d1e3e6884ce4b44e4191d9bb7072379c33fb26d9580cf311e",
+      "symbol": "oma_sprite_dwarf_idle1_16"
+    },
+    {
+      "c_file": "generated/oma_sprite_sapo_idle1_128.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "bf90633253ea528f46885f9190270b346dacc6ab9f264b8bbec88b3b6e25e094",
+      "dimensions": [
+        128,
+        128
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 17408,
+      "generated_sha256": "7ca3fd23f18f214e5d80a4e0b883cfe7cd39f415f8f1735f0658153678d8988f",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_sapo",
+      "size": 128,
+      "source": "sprites/oma_sapo/idle1.png",
+      "source_sha256": "c4198837421d10b7f4b2491b78ceb61d54599d0e0a62e6ca8f1eed39d40f06b2",
+      "symbol": "oma_sprite_sapo_idle1_128"
+    },
+    {
+      "c_file": "generated/oma_sprite_sapo_idle1_64.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "c5be407ef61a31521bd56ce49acbf879b07a03e349a78ad7fa99cee215cb3a45",
+      "dimensions": [
+        64,
+        64
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 5120,
+      "generated_sha256": "7f159e5655d2ecaf4255255ddd3051670927c70c6e2b9913d5d33ff7bd00d4e3",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_sapo",
+      "size": 64,
+      "source": "sprites/oma_sapo/idle1.png",
+      "source_sha256": "c4198837421d10b7f4b2491b78ceb61d54599d0e0a62e6ca8f1eed39d40f06b2",
+      "symbol": "oma_sprite_sapo_idle1_64"
+    },
+    {
+      "c_file": "generated/oma_sprite_sapo_idle1_32.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "67c920badccf235afcd33bf02fd409b467cf012415a365efe013b9721f7abc96",
+      "dimensions": [
+        32,
+        32
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 2048,
+      "generated_sha256": "f760f69afa761a107e5c5f22f0ca8a910d9044c3812078f26bb961c8e0c29b53",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_sapo",
+      "size": 32,
+      "source": "sprites/oma_sapo/idle1.png",
+      "source_sha256": "c4198837421d10b7f4b2491b78ceb61d54599d0e0a62e6ca8f1eed39d40f06b2",
+      "symbol": "oma_sprite_sapo_idle1_32"
+    },
+    {
+      "c_file": "generated/oma_sprite_sapo_idle1_16.c",
+      "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+      "data_sha256": "9d904a1dc35518f5774de9f26fef4f4e903949ac2972885f0c6edbcf1dbecda2",
+      "dimensions": [
+        16,
+        16
+      ],
+      "format": "LV_COLOR_FORMAT_I8",
+      "generated_bytes": 1280,
+      "generated_sha256": "09d70cbcad0f53243b1495bcffcb02aaa69db2aafa372f70de3ce4284e3ac2e7",
+      "pillow_version": "11.3.0",
+      "pose": "idle1",
+      "profile": "oma_sapo",
+      "size": 16,
+      "source": "sprites/oma_sapo/idle1.png",
+      "source_sha256": "c4198837421d10b7f4b2491b78ceb61d54599d0e0a62e6ca8f1eed39d40f06b2",
+      "symbol": "oma_sprite_sapo_idle1_16"
+    }
+  ],
+  "command": "python3 omay/tools/prepare_sprites.py --repo-root . --output omay/assets",
+  "deferred_poses": [
+    "oma_bunny/idle2.png",
+    "oma_bunny/talk.png",
+    "oma_carpincho/idle2.png",
+    "oma_carpincho/talk.png",
+    "oma_dwarf/idle2.png",
+    "oma_dwarf/talk.png",
+    "oma_sapo/idle2.png",
+    "oma_sapo/talk.png"
+  ],
+  "deferred_reason": "alternate poses are deferred until the complete scene flow works; six legacy poses also have baked backgrounds that are not defensibly reconstructed",
+  "format": "LV_COLOR_FORMAT_I8",
+  "header_file": "generated/oma_assets.h",
+  "image_ceiling_bytes": 524288,
+  "image_total_bytes": 103424,
+  "output_marker": ".omay-assets-output",
+  "palette_encoding": "256-entry BGRA8888 followed by 8-bit indices",
+  "pillow_version": "11.3.0",
+  "review_montage": "review/sprite-montage.png",
+  "schema_version": 1
+}

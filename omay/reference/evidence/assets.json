@@ -1,0 +1,35 @@
+{
+  "asset_count": 16,
+  "combined_ceiling_bytes": 1048576,
+  "combined_headroom_bytes": 894132,
+  "combined_total_bytes": 154444,
+  "errors": [],
+  "font_ceiling_bytes": 65536,
+  "font_entries": [
+    {
+      "bytes": 9445,
+      "name": "lv_font_montserrat_10"
+    },
+    {
+      "bytes": 11565,
+      "name": "lv_font_montserrat_12"
+    },
+    {
+      "bytes": 13725,
+      "name": "lv_font_montserrat_14"
+    },
+    {
+      "bytes": 15985,
+      "name": "lv_font_montserrat_16"
+    },
+    {
+      "bytes": 300,
+      "name": "oma_ui_font_custom_glyphs"
+    }
+  ],
+  "font_measurement": "Apple Clang linked-section baseline",
+  "font_total_bytes": 51020,
+  "image_ceiling_bytes": 524288,
+  "image_total_bytes": 103424,
+  "pass": true
+}
