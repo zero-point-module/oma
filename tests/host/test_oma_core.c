@@ -129,6 +129,7 @@ static int test_new_request_while_active_returns_invalid_state_error(void)
     };
     static const uint8_t first_ack_id[OMA_MESSAGE_ID_BYTES] = {0, 0, 0, 1, 0, 0, 0, 2};
     static const uint8_t error_id[OMA_MESSAGE_ID_BYTES] = {0, 0, 0, 1, 0, 0, 0, 3};
+    static const uint8_t retry_error_id[OMA_MESSAGE_ID_BYTES] = {0, 0, 0, 1, 0, 0, 0, 4};
     uint8_t wire[OMA_FRAME_MAX_BYTES];
     size_t wire_length = read_fixture(
         "protocol/vectors/valid/interaction-request.bin", wire, sizeof(wire));
@@ -148,6 +149,12 @@ static int test_new_request_while_active_returns_invalid_state_error(void)
         effects.frame_count != 1U || effects.frames[0].type != OMA_MESSAGE_ERROR ||
         effects.frames[0].payload[24] != 0x00U || effects.frames[0].payload[25] != 0x0dU) {
         fprintf(stderr, "FAIL active request invalid-state error\n");
+        return 1;
+    }
+    if (oma_core_receive_frame(&core, &request, 102U, retry_error_id, &effects) != OMA_CORE_OK ||
+        effects.frame_count != 1U || effects.frames[0].type != OMA_MESSAGE_ERROR ||
+        effects.frames[0].payload[24] != 0x00U || effects.frames[0].payload[25] != 0x0dU) {
+        fprintf(stderr, "FAIL repeated active request changed outcome\n");
         return 1;
     }
     return 0;
@@ -483,6 +490,112 @@ static int test_status_snapshot_uses_frozen_26_byte_layout(void)
     return 0;
 }
 
+static int test_builds_bounded_error_response(void)
+{
+    static const uint8_t response_id[OMA_MESSAGE_ID_BYTES] = {
+        0x11U, 0x22U, 0x33U, 0x44U, 0x00U, 0x00U, 0x00U, 0x01U,
+    };
+    uint8_t wire[OMA_FRAME_MAX_BYTES];
+    size_t wire_length;
+    oma_frame_t request;
+    oma_core_effects_t effects;
+    oma_core_t core;
+
+    wire_length = read_fixture(
+        "protocol/vectors/valid/interaction-request.bin", wire, sizeof(wire));
+    if (oma_protocol_decode(wire, wire_length, &request) != OMA_PROTOCOL_OK ||
+        oma_core_init(&core, request.destination_id) != OMA_CORE_OK ||
+        oma_core_make_error_response(
+            &core, &request, response_id, OMA_ERROR_INTERNAL, &effects) != OMA_CORE_OK ||
+        effects.frame_count != 1U ||
+        effects.frames[0].type != OMA_MESSAGE_ERROR ||
+        effects.frames[0].flags != OMA_FLAG_RESPONSE ||
+        memcmp(effects.frames[0].source_id, request.destination_id, OMA_ID_BYTES) != 0 ||
+        memcmp(effects.frames[0].destination_id, request.source_id, OMA_ID_BYTES) != 0 ||
+        effects.frames[0].payload_length != 27U ||
+        memcmp(effects.frames[0].payload, request.source_id, OMA_ID_BYTES) != 0 ||
+        memcmp(&effects.frames[0].payload[16], request.message_id,
+            OMA_MESSAGE_ID_BYTES) != 0 ||
+        effects.frames[0].payload[24] != 0x00U ||
+        effects.frames[0].payload[25] != 0x10U ||
+        effects.frames[0].payload[26] != 0U ||
+        oma_protocol_encode(&effects.frames[0], wire, sizeof(wire), &wire_length) !=
+            OMA_PROTOCOL_OK ||
+        oma_core_make_error_response(
+            &core, &request, response_id, 0U, &effects) != OMA_CORE_INVALID_ARGUMENT) {
+        fprintf(stderr, "FAIL bounded error response\n");
+        return 1;
+    }
+    return 0;
+}
+
+static int test_builds_ack_for_applied_peer_list(void)
+{
+    static const uint8_t response_id[OMA_MESSAGE_ID_BYTES] = {
+        0x11U, 0x22U, 0x33U, 0x44U, 0x00U, 0x00U, 0x00U, 0x02U,
+    };
+    uint8_t wire[OMA_FRAME_MAX_BYTES];
+    size_t wire_length = read_fixture(
+        "protocol/vectors/valid/peer-list.bin", wire, sizeof(wire));
+    oma_frame_t peer_list;
+    oma_core_effects_t effects;
+    oma_core_t core;
+
+    if (oma_protocol_decode(wire, wire_length, &peer_list) != OMA_PROTOCOL_OK ||
+        oma_core_init(&core, peer_list.destination_id) != OMA_CORE_OK ||
+        oma_core_make_ack_response(
+            &core, &peer_list, response_id, 0x01U, &effects) != OMA_CORE_OK ||
+        effects.frame_count != 1U || effects.frames[0].type != OMA_MESSAGE_ACK ||
+        effects.frames[0].flags != OMA_FLAG_RESPONSE ||
+        memcmp(effects.frames[0].source_id, peer_list.destination_id, OMA_ID_BYTES) != 0 ||
+        memcmp(effects.frames[0].destination_id, peer_list.source_id, OMA_ID_BYTES) != 0 ||
+        effects.frames[0].payload_length != 25U ||
+        memcmp(effects.frames[0].payload, peer_list.source_id, OMA_ID_BYTES) != 0 ||
+        memcmp(&effects.frames[0].payload[16], peer_list.message_id,
+            OMA_MESSAGE_ID_BYTES) != 0 || effects.frames[0].payload[24] != 0x01U ||
+        oma_protocol_encode(&effects.frames[0], wire, sizeof(wire), &wire_length) !=
+            OMA_PROTOCOL_OK ||
+        oma_core_make_ack_response(
+            &core, &peer_list, response_id, 0x03U, &effects) !=
+            OMA_CORE_INVALID_ARGUMENT) {
+        fprintf(stderr, "FAIL peer-list ACK response\n");
+        return 1;
+    }
+    return 0;
+}
+
+static int test_transport_disconnect_cancels_transient_interaction(void)
+{
+    static const uint8_t oma_id[OMA_ID_BYTES] = {0x91U};
+    static const uint8_t peer_id[OMA_ID_BYTES] = {0x92U};
+    static const uint8_t message_id[OMA_MESSAGE_ID_BYTES] = {0x93U};
+    oma_core_t core;
+    oma_core_effects_t effects;
+
+    if (oma_core_init(&core, oma_id) != OMA_CORE_OK ||
+        oma_core_start_greet(&core, peer_id, message_id, &effects) != OMA_CORE_OK) {
+        return 1;
+    }
+    core.mood = 61U;
+    core.energy = 47U;
+    core.friend_count = 3U;
+    core.last_world_sequence = 9U;
+    if (!oma_core_cancel_active_interaction(&core) ||
+        core.state != OMA_CORE_IDLE || core.phase != OMA_ACTIVE_NONE ||
+        core.decision_deadline_ms != 0U || core.decision_timed_out ||
+        memcmp(core.active_interaction_source,
+            (uint8_t[OMA_ID_BYTES]){0}, OMA_ID_BYTES) != 0 ||
+        memcmp(core.active_interaction_message,
+            (uint8_t[OMA_MESSAGE_ID_BYTES]){0}, OMA_MESSAGE_ID_BYTES) != 0 ||
+        memcmp(core.active_peer_id, (uint8_t[OMA_ID_BYTES]){0}, OMA_ID_BYTES) != 0 ||
+        core.mood != 61U || core.energy != 47U || core.friend_count != 3U ||
+        core.last_world_sequence != 9U || oma_core_cancel_active_interaction(&core)) {
+        fprintf(stderr, "FAIL transport disconnect cancellation\n");
+        return 1;
+    }
+    return 0;
+}
+
 int main(void)
 {
     if (test_start_greet_emits_one_frozen_request() != 0 ||
@@ -497,7 +610,10 @@ int main(void)
         test_world_sequence_gap_emits_error_without_state_change() != 0 ||
         test_result_requires_authoritative_source_and_result_phase() != 0 ||
         test_world_gap_remains_until_highest_seen_sequence_applies() != 0 ||
-        test_status_snapshot_uses_frozen_26_byte_layout() != 0) {
+        test_status_snapshot_uses_frozen_26_byte_layout() != 0 ||
+        test_builds_bounded_error_response() != 0 ||
+        test_builds_ack_for_applied_peer_list() != 0 ||
+        test_transport_disconnect_cancels_transient_interaction() != 0) {
         return 1;
     }
 

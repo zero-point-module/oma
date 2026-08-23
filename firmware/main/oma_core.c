@@ -183,6 +183,44 @@ oma_core_status_t oma_core_init(oma_core_t *core, const uint8_t oma_id[OMA_ID_BY
     return OMA_CORE_OK;
 }
 
+oma_core_status_t oma_core_make_ack_response(
+    const oma_core_t *core,
+    const oma_frame_t *received,
+    const uint8_t message_id[OMA_MESSAGE_ID_BYTES],
+    uint8_t ack_status,
+    oma_core_effects_t *effects
+)
+{
+    if (core == NULL || received == NULL || message_id == NULL || effects == NULL ||
+        ack_status > 0x02U) {
+        return OMA_CORE_INVALID_ARGUMENT;
+    }
+
+    clear_effects(effects);
+    make_ack(core, received, message_id, ack_status, &effects->frames[0]);
+    effects->frame_count = 1U;
+    return OMA_CORE_OK;
+}
+
+oma_core_status_t oma_core_make_error_response(
+    const oma_core_t *core,
+    const oma_frame_t *received,
+    const uint8_t message_id[OMA_MESSAGE_ID_BYTES],
+    uint16_t error_code,
+    oma_core_effects_t *effects
+)
+{
+    if (core == NULL || received == NULL || message_id == NULL || effects == NULL ||
+        error_code < 0x0001U || error_code > 0x0010U) {
+        return OMA_CORE_INVALID_ARGUMENT;
+    }
+
+    clear_effects(effects);
+    make_error(core, received, message_id, error_code, &effects->frames[0]);
+    effects->frame_count = 1U;
+    return OMA_CORE_OK;
+}
+
 oma_core_status_t oma_core_start_greet(
     oma_core_t *core,
     const uint8_t peer_id[OMA_ID_BYTES],
@@ -267,14 +305,16 @@ oma_core_status_t oma_core_receive_frame(
             core->active_peer_id : core->oma_id;
         uint8_t result;
 
-        if (memcmp(frame->destination_id, core->oma_id, OMA_ID_BYTES) != 0 ||
-            memcmp(frame->source_id, expected_source, OMA_ID_BYTES) != 0) {
+        if (memcmp(frame->destination_id, core->oma_id, OMA_ID_BYTES) != 0) {
             return OMA_CORE_UNRELATED_FRAME;
         }
         if (ledger_contains(core, frame->payload, &frame->payload[16])) {
             make_ack(core, frame, response_message_id, 0x02U, &effects->frames[0]);
             effects->frame_count = 1U;
             return OMA_CORE_OK;
+        }
+        if (memcmp(frame->source_id, expected_source, OMA_ID_BYTES) != 0) {
+            return OMA_CORE_UNRELATED_FRAME;
         }
         if (core->state != OMA_CORE_ACTIVE ||
             (core->phase != OMA_ACTIVE_INCOMING_WAIT_RESULT &&
@@ -326,7 +366,6 @@ oma_core_status_t oma_core_receive_frame(
         return OMA_CORE_OK;
     }
     if (core->state != OMA_CORE_IDLE) {
-        duplicate_add(core, frame->source_id, frame->message_id);
         make_error(core, frame, response_message_id, 0x000dU, &effects->frames[0]);
         effects->frame_count = 1U;
         return OMA_CORE_OK;
@@ -382,6 +421,22 @@ oma_core_status_t oma_core_decide(
     effects->frame_count = 1U;
     core->phase = OMA_ACTIVE_INCOMING_WAIT_RESULT;
     return OMA_CORE_OK;
+}
+
+bool oma_core_cancel_active_interaction(oma_core_t *core)
+{
+    if (core == NULL || core->state != OMA_CORE_ACTIVE) {
+        return false;
+    }
+
+    core->state = OMA_CORE_IDLE;
+    core->phase = OMA_ACTIVE_NONE;
+    memset(core->active_interaction_source, 0, OMA_ID_BYTES);
+    memset(core->active_interaction_message, 0, OMA_MESSAGE_ID_BYTES);
+    memset(core->active_peer_id, 0, OMA_ID_BYTES);
+    core->decision_deadline_ms = 0U;
+    core->decision_timed_out = false;
+    return true;
 }
 
 oma_core_status_t oma_core_tick(oma_core_t *core, uint32_t now_ms)

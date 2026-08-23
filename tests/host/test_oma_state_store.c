@@ -115,11 +115,114 @@ static int test_rejects_unsupported_schema_and_invalid_state(void)
     return 0;
 }
 
+static int test_selection_distinguishes_missing_from_corrupt(void)
+{
+    uint8_t record[OMA_STATE_RECORD_BYTES];
+    uint8_t valid_record[OMA_STATE_RECORD_BYTES];
+    oma_persisted_state_t state;
+    oma_persisted_state_t selected;
+    uint32_t generation;
+    uint8_t slot;
+
+    if (oma_state_store_select(
+            NULL, 0U, NULL, 0U, &selected, &generation, &slot) !=
+        OMA_STATE_STORE_NOT_FOUND) {
+        fprintf(stderr, "FAIL both state records missing\n");
+        return 1;
+    }
+
+    make_state(&state, 1U, 50U, 1U);
+    if (oma_state_record_encode(&state, 1U, record, sizeof(record)) != OMA_STATE_STORE_OK) {
+        return 1;
+    }
+    record[OMA_STATE_RECORD_BYTES - 1U] ^= 0x01U;
+    if (oma_state_store_select(
+            record, sizeof(record), NULL, 0U,
+            &selected, &generation, &slot) != OMA_STATE_STORE_CORRUPT) {
+        fprintf(stderr, "FAIL corrupt state is not first boot\n");
+        return 1;
+    }
+
+    if (oma_state_record_encode(&state, 2U, record, sizeof(record)) != OMA_STATE_STORE_OK ||
+        oma_state_record_encode(&state, 1U, valid_record, sizeof(valid_record)) !=
+            OMA_STATE_STORE_OK) {
+        return 1;
+    }
+    record[4] = (uint8_t)(OMA_STATE_SCHEMA_VERSION + 1U);
+    if (oma_state_store_select(
+            record, sizeof(record), NULL, 0U,
+            &selected, &generation, &slot) != OMA_STATE_STORE_UNSUPPORTED) {
+        fprintf(stderr, "FAIL unsupported state is not first boot\n");
+        return 1;
+    }
+    if (oma_state_store_select(
+            valid_record, sizeof(valid_record), record, sizeof(record),
+            &selected, &generation, &slot) != OMA_STATE_STORE_OK ||
+        generation != 1U || slot != 0U) {
+        fprintf(stderr, "FAIL valid state does not beat unsupported peer\n");
+        return 1;
+    }
+    return 0;
+}
+
+static int test_outgoing_result_replay_is_deduplicated_after_reboot(void)
+{
+    static const uint8_t oma_id[OMA_ID_BYTES] = {0x81U};
+    static const uint8_t peer_id[OMA_ID_BYTES] = {0x82U};
+    static const uint8_t request_id[OMA_MESSAGE_ID_BYTES] = {0x83U};
+    static const uint8_t first_ack_id[OMA_MESSAGE_ID_BYTES] = {0x84U};
+    static const uint8_t replay_ack_id[OMA_MESSAGE_ID_BYTES] = {0x85U};
+    uint8_t record[OMA_STATE_RECORD_BYTES];
+    oma_core_t core;
+    oma_core_t restored;
+    oma_core_effects_t effects;
+    oma_frame_t result_frame = {0};
+    oma_persisted_state_t persisted;
+    oma_persisted_state_t decoded;
+    uint32_t generation;
+
+    if (oma_core_init(&core, oma_id) != OMA_CORE_OK ||
+        oma_core_start_greet(&core, peer_id, request_id, &effects) != OMA_CORE_OK) {
+        return 1;
+    }
+    result_frame.type = OMA_MESSAGE_INTERACTION_RESULT;
+    memcpy(result_frame.source_id, peer_id, OMA_ID_BYTES);
+    memcpy(result_frame.destination_id, oma_id, OMA_ID_BYTES);
+    result_frame.payload_length = 25U;
+    memcpy(result_frame.payload, oma_id, OMA_ID_BYTES);
+    memcpy(&result_frame.payload[16], request_id, OMA_MESSAGE_ID_BYTES);
+    result_frame.payload[24] = OMA_RESULT_ACCEPTED;
+    if (oma_core_receive_frame(
+            &core, &result_frame, 1U, first_ack_id, &effects) != OMA_CORE_OK ||
+        core.mood != 55U || effects.frames[0].payload[24] != 0x01U) {
+        fprintf(stderr, "FAIL outgoing result setup\n");
+        return 1;
+    }
+
+    oma_state_from_core(&core, &persisted);
+    if (oma_state_record_encode(&persisted, 7U, record, sizeof(record)) !=
+            OMA_STATE_STORE_OK ||
+        oma_state_record_decode(record, sizeof(record), &decoded, &generation) !=
+            OMA_STATE_STORE_OK ||
+        generation != 7U || oma_state_apply_to_core(&decoded, &restored) != OMA_CORE_OK ||
+        oma_core_receive_frame(
+            &restored, &result_frame, 2U, replay_ack_id, &effects) != OMA_CORE_OK ||
+        restored.mood != 55U || effects.frame_count != 1U ||
+        effects.frames[0].type != OMA_MESSAGE_ACK ||
+        effects.frames[0].payload[24] != 0x02U) {
+        fprintf(stderr, "FAIL outgoing result replay after reboot\n");
+        return 1;
+    }
+    return 0;
+}
+
 int main(void)
 {
     if (test_round_trip_and_validation() != 0 ||
         test_latest_valid_record_survives_interrupted_write() != 0 ||
-        test_rejects_unsupported_schema_and_invalid_state() != 0) {
+        test_rejects_unsupported_schema_and_invalid_state() != 0 ||
+        test_selection_distinguishes_missing_from_corrupt() != 0 ||
+        test_outgoing_result_replay_is_deduplicated_after_reboot() != 0) {
         return 1;
     }
     puts("PASS oma power-safe state store");

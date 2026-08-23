@@ -140,7 +140,7 @@ static int test_sends_notifications_only_after_subscription_and_tx_completion(vo
 
     for (index = 0U; index < expected_count; ++index) {
         const oma_gatt_result_t expected_tx = index + 1U < expected_count ?
-            OMA_GATT_MORE : OMA_GATT_FRAME_SENT;
+            OMA_GATT_MORE : OMA_GATT_AWAITING_ACK;
 
         if (oma_gatt_next_notification(&controller, value, sizeof(value), &value_length) != OMA_GATT_OK ||
             value[2] != 0U || value[3] != 1U || value[4] != index || value[5] != expected_count ||
@@ -153,8 +153,8 @@ static int test_sends_notifications_only_after_subscription_and_tx_completion(vo
     }
 
     if (oma_gatt_next_notification(&controller, value, sizeof(value), &value_length) !=
-        OMA_GATT_QUEUE_EMPTY) {
-        fprintf(stderr, "FAIL notification queue completion\n");
+            OMA_GATT_AWAITING_ACK || controller.outbound_count != 1U) {
+        fprintf(stderr, "FAIL notification logical ACK wait\n");
         return 1;
     }
     return 0;

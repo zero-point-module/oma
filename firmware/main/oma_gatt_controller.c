@@ -22,6 +22,39 @@ static uint32_t next_connection_generation(uint32_t current)
     return next == 0U ? 1U : next;
 }
 
+static void complete_outbound_frame(oma_gatt_controller_t *controller)
+{
+    controller->outbound_head =
+        (uint8_t)((controller->outbound_head + 1U) % OMA_GATT_QUEUE_CAPACITY);
+    --controller->outbound_count;
+    controller->tx_active = false;
+    controller->notify_in_flight = false;
+    controller->tx_awaiting_ack = false;
+    controller->tx_fragment_retry_count = 0U;
+    controller->tx_frame_retry_count = 0U;
+    controller->tx_ack_deadline_ms = 0U;
+}
+
+static bool response_matches_pending_frame(
+    const oma_gatt_controller_t *controller,
+    const oma_frame_t *response
+)
+{
+    oma_frame_t pending;
+    const oma_gatt_frame_slot_t *slot;
+
+    if (!controller->tx_awaiting_ack || controller->outbound_count == 0U ||
+        (response->type != OMA_MESSAGE_ACK && response->type != OMA_MESSAGE_ERROR)) {
+        return false;
+    }
+    slot = &controller->outbound[controller->outbound_head];
+    if (oma_protocol_decode(slot->bytes, slot->length, &pending) != OMA_PROTOCOL_OK) {
+        return false;
+    }
+    return memcmp(response->payload, pending.source_id, OMA_ID_BYTES) == 0 &&
+        memcmp(&response->payload[16], pending.message_id, OMA_MESSAGE_ID_BYTES) == 0;
+}
+
 void oma_gatt_controller_init(oma_gatt_controller_t *controller)
 {
     if (controller != NULL) {
@@ -128,6 +161,8 @@ oma_gatt_write_outcome_t oma_gatt_command_write(
     size_t frame_length = 0U;
     oma_protocol_status_t protocol_status = OMA_PROTOCOL_OK;
     oma_ble_status_t fragment_status;
+    oma_frame_t decoded;
+    bool matched_error = false;
     uint8_t tail;
 
     if (controller == NULL || controller->conn_handle == OMA_GATT_CONN_NONE) {
@@ -159,6 +194,23 @@ oma_gatt_write_outcome_t oma_gatt_command_write(
     if (fragment_status != OMA_BLE_COMPLETE) {
         return write_outcome(OMA_GATT_REJECTED, fragment_status, protocol_status);
     }
+    if (oma_protocol_decode(
+            controller->command_frame, frame_length, &decoded) != OMA_PROTOCOL_OK) {
+        return write_outcome(OMA_GATT_REJECTED, fragment_status, protocol_status);
+    }
+    if (response_matches_pending_frame(controller, &decoded)) {
+        if (decoded.type == OMA_MESSAGE_ERROR &&
+            controller->inbound_count >= OMA_GATT_QUEUE_CAPACITY) {
+            return write_outcome(OMA_GATT_QUEUE_FULL, fragment_status, protocol_status);
+        }
+        complete_outbound_frame(controller);
+        if (decoded.type == OMA_MESSAGE_ACK) {
+            (void)oma_ble_reassembler_accept_frame(&controller->inbound_reassembler);
+            return write_outcome(
+                OMA_GATT_ACK_CONSUMED, fragment_status, protocol_status);
+        }
+        matched_error = true;
+    }
     if (controller->inbound_count >= OMA_GATT_QUEUE_CAPACITY) {
         return write_outcome(OMA_GATT_QUEUE_FULL, fragment_status, protocol_status);
     }
@@ -169,22 +221,41 @@ oma_gatt_write_outcome_t oma_gatt_command_write(
     memcpy(controller->inbound[tail].bytes, controller->command_frame, frame_length);
     ++controller->inbound_count;
     (void)oma_ble_reassembler_accept_frame(&controller->inbound_reassembler);
-    return write_outcome(OMA_GATT_COMMAND_QUEUED, fragment_status, protocol_status);
+    return write_outcome(
+        matched_error ? OMA_GATT_ERROR_QUEUED : OMA_GATT_COMMAND_QUEUED,
+        fragment_status,
+        protocol_status);
 }
 
 oma_gatt_result_t oma_gatt_poll(oma_gatt_controller_t *controller, uint32_t now_ms)
 {
-    const oma_ble_status_t status = controller == NULL ?
-        OMA_BLE_INVALID_ARGUMENT :
-        oma_ble_reassembler_expire(&controller->inbound_reassembler, now_ms);
+    oma_ble_status_t status;
 
-    if (status == OMA_BLE_OK) {
-        return OMA_GATT_OK;
+    if (controller == NULL) {
+        return OMA_GATT_REJECTED;
     }
-    if (status == OMA_BLE_FRAGMENT_TIMEOUT) {
-        return OMA_GATT_EXPIRED;
+    status = oma_ble_reassembler_expire(&controller->inbound_reassembler, now_ms);
+    if (status != OMA_BLE_OK && status != OMA_BLE_FRAGMENT_TIMEOUT) {
+        return OMA_GATT_REJECTED;
     }
-    return OMA_GATT_REJECTED;
+    if (!controller->tx_awaiting_ack ||
+        (int32_t)(now_ms - controller->tx_ack_deadline_ms) < 0) {
+        return status == OMA_BLE_FRAGMENT_TIMEOUT ?
+            OMA_GATT_EXPIRED : OMA_GATT_OK;
+    }
+
+    controller->tx_awaiting_ack = false;
+    controller->tx_ack_deadline_ms = 0U;
+    if (controller->tx_frame_retry_count < OMA_GATT_FRAME_RETRIES) {
+        ++controller->tx_frame_retry_count;
+        controller->tx_active = false;
+        controller->tx_fragment_index = 0U;
+        controller->tx_fragment_retry_count = 0U;
+        return OMA_GATT_MORE;
+    }
+
+    complete_outbound_frame(controller);
+    return OMA_GATT_ACK_TIMEOUT;
 }
 
 oma_gatt_result_t oma_gatt_pop_command(
@@ -289,6 +360,9 @@ oma_gatt_result_t oma_gatt_next_notification(
     if (controller->notify_in_flight) {
         return OMA_GATT_NOTIFY_IN_FLIGHT;
     }
+    if (controller->tx_awaiting_ack) {
+        return OMA_GATT_AWAITING_ACK;
+    }
     if (controller->outbound_count == 0U) {
         return OMA_GATT_QUEUE_EMPTY;
     }
@@ -300,6 +374,7 @@ oma_gatt_result_t oma_gatt_next_notification(
             return OMA_GATT_REJECTED;
         }
         controller->tx_fragment_index = 0U;
+        controller->tx_fragment_retry_count = 0U;
         controller->tx_active = true;
     }
 
@@ -329,6 +404,20 @@ oma_gatt_result_t oma_gatt_notification_tx_result(
     bool success
 )
 {
+    return oma_gatt_notification_tx_result_at(
+        controller, conn_handle, success, 0U);
+}
+
+oma_gatt_result_t oma_gatt_notification_tx_result_at(
+    oma_gatt_controller_t *controller,
+    uint16_t conn_handle,
+    bool success,
+    uint32_t now_ms
+)
+{
+    oma_frame_t frame;
+    oma_gatt_frame_slot_t *slot;
+
     if (controller == NULL || controller->conn_handle == OMA_GATT_CONN_NONE) {
         return OMA_GATT_NOT_CONNECTED;
     }
@@ -341,23 +430,39 @@ oma_gatt_result_t oma_gatt_notification_tx_result(
 
     controller->notify_in_flight = false;
     if (!success) {
-        controller->outbound_head =
-            (uint8_t)((controller->outbound_head + 1U) % OMA_GATT_QUEUE_CAPACITY);
-        --controller->outbound_count;
-        controller->tx_active = false;
-        controller->tx_transfer_id = oma_ble_next_transfer_id(controller->tx_transfer_id);
-        return controller->outbound_count > 0U ? OMA_GATT_MORE : OMA_GATT_NOTIFY_FAILED;
+        if (controller->tx_fragment_retry_count < OMA_GATT_NOTIFY_RETRIES) {
+            ++controller->tx_fragment_retry_count;
+            return OMA_GATT_MORE;
+        }
+        controller->tx_transfer_id =
+            oma_ble_next_transfer_id(controller->tx_transfer_id);
+        complete_outbound_frame(controller);
+        return controller->outbound_count > 0U ?
+            OMA_GATT_MORE : OMA_GATT_NOTIFY_FAILED;
     }
 
+    controller->tx_fragment_retry_count = 0U;
     ++controller->tx_fragment_index;
     if (controller->tx_fragment_index < controller->tx_fragment_count) {
         return OMA_GATT_MORE;
     }
 
-    controller->outbound_head =
-        (uint8_t)((controller->outbound_head + 1U) % OMA_GATT_QUEUE_CAPACITY);
-    --controller->outbound_count;
+    slot = &controller->outbound[controller->outbound_head];
+    if (oma_protocol_decode(slot->bytes, slot->length, &frame) != OMA_PROTOCOL_OK) {
+        controller->tx_transfer_id =
+            oma_ble_next_transfer_id(controller->tx_transfer_id);
+        complete_outbound_frame(controller);
+        return OMA_GATT_REJECTED;
+    }
     controller->tx_active = false;
-    controller->tx_transfer_id = oma_ble_next_transfer_id(controller->tx_transfer_id);
+    controller->tx_transfer_id =
+        oma_ble_next_transfer_id(controller->tx_transfer_id);
+    if ((frame.flags & OMA_FLAG_ACK_REQUIRED) != 0U) {
+        controller->tx_awaiting_ack = true;
+        controller->tx_ack_deadline_ms = now_ms + OMA_GATT_ACK_TIMEOUT_MS;
+        return OMA_GATT_AWAITING_ACK;
+    }
+
+    complete_outbound_frame(controller);
     return OMA_GATT_FRAME_SENT;
 }

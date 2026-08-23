@@ -81,6 +81,20 @@ typedef struct {
 } oma_core_t;
 
 oma_core_status_t oma_core_init(oma_core_t *core, const uint8_t oma_id[OMA_ID_BYTES]);
+oma_core_status_t oma_core_make_ack_response(
+    const oma_core_t *core,
+    const oma_frame_t *received,
+    const uint8_t message_id[OMA_MESSAGE_ID_BYTES],
+    uint8_t ack_status,
+    oma_core_effects_t *effects
+);
+oma_core_status_t oma_core_make_error_response(
+    const oma_core_t *core,
+    const oma_frame_t *received,
+    const uint8_t message_id[OMA_MESSAGE_ID_BYTES],
+    uint16_t error_code,
+    oma_core_effects_t *effects
+);
 oma_core_status_t oma_core_start_greet(
     oma_core_t *core,
     const uint8_t peer_id[OMA_ID_BYTES],
@@ -101,6 +115,7 @@ oma_core_status_t oma_core_decide(
     const uint8_t message_id[OMA_MESSAGE_ID_BYTES],
     oma_core_effects_t *effects
 );
+bool oma_core_cancel_active_interaction(oma_core_t *core);
 oma_core_status_t oma_core_tick(oma_core_t *core, uint32_t now_ms);
 oma_core_status_t oma_core_write_status(
     const oma_core_t *core,
