@@ -1,8 +1,12 @@
-const { BLE, PROTOCOL_VERSION, STATUS } = require('./protocol-constants')
+const { BLE, PROTOCOL_VERSION, STATUS, TIMEOUTS_MS } = require('./protocol-constants')
+const { FragmentReassembler, fragmentFrame } = require('./ble-codec')
 
 class BleLink {
   constructor({
     createCentral = createAppleCentral,
+    createReassembler = createFragmentReassembler,
+    setWriteTimer = setTimeout,
+    clearWriteTimer = clearTimeout,
     onState = noop,
     onEvent = noop,
     onError = noop
@@ -11,6 +15,9 @@ class BleLink {
     this.onState = onState
     this.onEvent = onEvent
     this.onError = onError
+    this.reassembler = createReassembler({ onError: (error) => this._fail(error) })
+    this.setWriteTimer = setWriteTimer
+    this.clearWriteTimer = clearWriteTimer
 
     this.central = null
     this.peripheral = null
@@ -26,12 +33,22 @@ class BleLink {
     this.notifying = false
     this.destroyed = false
     this.failed = false
+    this.nextTransferId = 1
+    this.outbound = null
+    this.writeTimer = null
+    this.writeGeneration = 0
   }
 
   start() {
     if (this.central || this.destroyed) return
 
-    const central = this.createCentral()
+    let central
+    try {
+      central = this.createCentral()
+    } catch (error) {
+      this._fail(error)
+      return
+    }
     this.central = central
     central.on('stateChange', (state) => this._onStateChange(state))
     central.on('discover', (peripheral) => this._onDiscover(peripheral))
@@ -45,8 +62,23 @@ class BleLink {
   destroy() {
     if (this.destroyed) return
     this.destroyed = true
-    this._releaseResources()
+    this._cancelOutbound(new Error('oma BLE link destroyed'))
+    const releaseError = this._releaseResources()
     this._setState('destroyed')
+    if (releaseError) this.onError(releaseError)
+  }
+
+  sendFrame(frame) {
+    if (this.state !== 'connected' || !this.peripheral || !this.commandCharacteristic) {
+      return Promise.reject(new Error('oma BLE link is not connected'))
+    }
+    if (this.outbound) throw new Error('oma BLE transfer is active')
+
+    const fragments = fragmentFrame(frame, this.nextTransferId)
+    return new Promise((resolve, reject) => {
+      this.outbound = { fragments, index: 0, resolve, reject }
+      this._writeNextFragment()
+    })
   }
 
   _onStateChange(state) {
@@ -62,7 +94,7 @@ class BleLink {
       return
     }
 
-    if (this.scanning) this.central.stopScan()
+    if (this.scanning && !this._callNative(() => this.central.stopScan())) return
     this.scanning = false
     this._setState('waiting-for-bluetooth', { bluetoothState: state })
   }
@@ -70,19 +102,25 @@ class BleLink {
   _startScan() {
     if (this.scanning || this.selected || this.destroyed || this.failed) return
 
-    this.central.startScan([BLE.SERVICE_UUID], { allowDuplicates: false })
     this.scanning = true
+    if (
+      !this._callNative(() =>
+        this.central.startScan([BLE.SERVICE_UUID], { allowDuplicates: false })
+      )
+    ) {
+      return
+    }
     this._setState('scanning')
   }
 
   _onDiscover(peripheral) {
     if (!this.scanning || this.selected || this.destroyed || this.failed) return
 
-    this.central.stopScan()
+    if (!this._callNative(() => this.central.stopScan())) return
     this.scanning = false
     this.selected = peripheral
     this._setState('connecting', { peripheralId: peripheral.id })
-    this.central.connect(peripheral)
+    this._callNative(() => this.central.connect(peripheral))
   }
 
   _onConnect(peripheral) {
@@ -94,6 +132,7 @@ class BleLink {
       this._onCharacteristicsDiscover(peripheral, service, characteristics)
     )
     peripheral.on('read', (characteristic, data) => this._onRead(peripheral, characteristic, data))
+    peripheral.on('write', (characteristic) => this._onWrite(peripheral, characteristic))
     peripheral.on('notifyState', (characteristic, notifying) =>
       this._onNotifyState(peripheral, characteristic, notifying)
     )
@@ -105,7 +144,7 @@ class BleLink {
     })
 
     this._setState('discovering-services', { peripheralId: peripheral.id })
-    peripheral.discoverServices([BLE.SERVICE_UUID])
+    this._callNative(() => peripheral.discoverServices([BLE.SERVICE_UUID]))
   }
 
   _onServicesDiscover(peripheral, services) {
@@ -119,11 +158,13 @@ class BleLink {
 
     this.service = service
     this._setState('discovering-characteristics')
-    this.peripheral.discoverCharacteristics(service, [
-      BLE.COMMAND_UUID,
-      BLE.EVENT_UUID,
-      BLE.STATUS_UUID
-    ])
+    this._callNative(() =>
+      this.peripheral.discoverCharacteristics(service, [
+        BLE.COMMAND_UUID,
+        BLE.EVENT_UUID,
+        BLE.STATUS_UUID
+      ])
+    )
   }
 
   _onCharacteristicsDiscover(peripheral, service, characteristics) {
@@ -140,8 +181,8 @@ class BleLink {
       return
     }
 
-    this.peripheral.read(this.statusCharacteristic)
-    this.peripheral.subscribe(this.eventCharacteristic)
+    if (!this._callNative(() => this.peripheral.read(this.statusCharacteristic))) return
+    this._callNative(() => this.peripheral.subscribe(this.eventCharacteristic))
   }
 
   _onRead(peripheral, characteristic, data) {
@@ -183,7 +224,53 @@ class BleLink {
     ) {
       return
     }
-    this.onEvent(Buffer.from(data))
+    try {
+      const frame = this.reassembler.push(Buffer.from(data))
+      if (frame) this.onEvent(frame)
+    } catch (error) {
+      this._fail(error)
+    }
+  }
+
+  _onWrite(peripheral, characteristic) {
+    if (
+      !this._isActivePeripheral(peripheral) ||
+      !this.outbound ||
+      !sameUuid(characteristic?.uuid, BLE.COMMAND_UUID)
+    ) {
+      return
+    }
+
+    this._clearWriteTimer()
+    this.outbound.index++
+    if (this.outbound.index < this.outbound.fragments.length) {
+      this._writeNextFragment()
+      return
+    }
+
+    const { resolve } = this.outbound
+    this.outbound = null
+    this._advanceTransferId()
+    resolve()
+  }
+
+  _writeNextFragment() {
+    this._clearWriteTimer()
+    const generation = ++this.writeGeneration
+    this.writeTimer = this.setWriteTimer(() => {
+      if (generation !== this.writeGeneration) return
+      this.writeTimer = null
+      this._fail(new Error('oma BLE write response timeout'))
+    }, TIMEOUTS_MS.BLE_ACK)
+    try {
+      this.peripheral.write(
+        this.commandCharacteristic,
+        this.outbound.fragments[this.outbound.index],
+        true
+      )
+    } catch (error) {
+      this._fail(error)
+    }
   }
 
   _onDisconnect(peripheral) {
@@ -191,6 +278,8 @@ class BleLink {
     if (peripheral && this.peripheral && peripheral.id !== this.peripheral.id) return
 
     const omaId = this.omaId
+    this._cancelOutbound(new Error('oma BLE disconnected'))
+    this.reassembler.reset()
     this.peripheral = null
     this.selected = null
     this.service = null
@@ -200,6 +289,7 @@ class BleLink {
     this.status = null
     this.omaId = null
     this.notifying = false
+    this.nextTransferId = 1
     this._setState('disconnected', { omaId })
   }
 
@@ -221,28 +311,70 @@ class BleLink {
     return !this.destroyed && !this.failed && this.peripheral === peripheral
   }
 
+  _callNative(operation) {
+    try {
+      operation()
+      return true
+    } catch (error) {
+      this._fail(error)
+      return false
+    }
+  }
+
   _fail(error) {
     if (this.destroyed || this.failed) return
     const omaId = this.omaId
     this.failed = true
+    this._cancelOutbound(error)
     this._releaseResources()
     this._setState('error', { error, omaId })
     this.onError(error)
   }
 
+  _cancelOutbound(error) {
+    if (!this.outbound) return
+    const { reject } = this.outbound
+    this.outbound = null
+    this._clearWriteTimer()
+    this._advanceTransferId()
+    reject(error)
+  }
+
+  _clearWriteTimer() {
+    this.writeGeneration++
+    if (this.writeTimer === null) return
+    this.clearWriteTimer(this.writeTimer)
+    this.writeTimer = null
+  }
+
+  _advanceTransferId() {
+    this.nextTransferId = this.nextTransferId === 0xffff ? 1 : this.nextTransferId + 1
+  }
+
   _releaseResources() {
     const central = this.central
     const peripheral = this.peripheral
+    let firstError = null
+    const attempt = (operation) => {
+      try {
+        operation()
+      } catch (error) {
+        if (firstError === null) firstError = error
+      }
+    }
 
-    if (this.scanning) central?.stopScan()
+    attempt(() => this.reassembler.reset())
+    this._clearWriteTimer()
+
+    if (this.scanning && central) attempt(() => central.stopScan())
     this.scanning = false
 
     if (peripheral) {
-      central?.disconnect(peripheral)
-      peripheral.destroy()
+      if (central) attempt(() => central.disconnect(peripheral))
+      attempt(() => peripheral.destroy())
     }
 
-    central?.destroy()
+    if (central) attempt(() => central.destroy())
     this.peripheral = null
     this.central = null
     this.selected = null
@@ -253,6 +385,7 @@ class BleLink {
     this.status = null
     this.omaId = null
     this.notifying = false
+    return firstError
   }
 
   _setState(state, details = {}) {
@@ -300,6 +433,10 @@ function supportsAppleBluetooth(platform) {
 function createAppleCentral() {
   const { Central } = require('bare-bluetooth-apple')
   return new Central()
+}
+
+function createFragmentReassembler(options) {
+  return new FragmentReassembler(options)
 }
 
 function noop() {}

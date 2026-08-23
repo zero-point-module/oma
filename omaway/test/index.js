@@ -25,6 +25,8 @@ test('Omaway commands use the Omaway executable name', (t) => {
     pkg.scripts.start.startsWith('node ./node_modules/bare-runtime/bin/bare bin.mjs'),
     'the development command uses the local Bare runtime'
   )
+  t.is(pkg.scripts.test, 'npm run test:bare && npm run test:node')
+  t.is(pkg.scripts['test:node'], 'node --test test/protocol.test.js test/ble-codec.test.js')
 
   const buildScripts = Object.entries(pkg.scripts).filter(([name]) => name.startsWith('make:'))
   t.is(buildScripts.length, 6)

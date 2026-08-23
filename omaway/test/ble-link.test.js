@@ -1,7 +1,16 @@
 const { test } = require('brittle')
 const os = require('bare-os')
 const path = require('bare-path')
-const { BLE, PROTOCOL_VERSION } = require('../lib/protocol-constants')
+const { fragmentFrame } = require('../lib/ble-codec')
+const {
+  BLE,
+  FLAGS,
+  INTERACTIONS,
+  MESSAGE_TYPES,
+  PROTOCOL_VERSION,
+  TIMEOUTS_MS
+} = require('../lib/protocol-constants')
+const { encodeFrame } = require('../lib/protocol-codec')
 const App = require('../app')
 
 class FakeEmitter {
@@ -61,6 +70,7 @@ class FakePeripheral extends FakeEmitter {
     this.characteristics = null
     this.readTarget = null
     this.subscribeTarget = null
+    this.writes = []
     this.destroyed = false
   }
 
@@ -80,6 +90,10 @@ class FakePeripheral extends FakeEmitter {
     this.subscribeTarget = characteristic
   }
 
+  write(characteristic, data, withResponse) {
+    this.writes.push({ characteristic, data: Buffer.from(data), withResponse })
+  }
+
   destroy() {
     this.destroyed = true
   }
@@ -93,6 +107,182 @@ test('apple bluetooth support is limited to darwin', (t) => {
   t.ok(supportsAppleBluetooth('darwin'))
   t.not(supportsAppleBluetooth('linux'))
   t.not(supportsAppleBluetooth('win32'))
+})
+
+test('ble link fails closed when central creation throws', (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const failure = new Error('central creation failed')
+  const states = []
+  const errors = []
+  const link = new BleLink({
+    createCentral() {
+      throw failure
+    },
+    onState: (state) => states.push(state),
+    onError: (error) => errors.push(error)
+  })
+
+  try {
+    link.start()
+  } catch (error) {
+    t.fail(`central creation error escaped: ${error.message}`)
+    return
+  }
+
+  t.is(link.state, 'error')
+  t.is(errors[0], failure)
+  t.alike(
+    states.map((state) => state.state),
+    ['error']
+  )
+})
+
+test('ble link teardown is best effort after native exceptions', (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  const errors = []
+  const calls = []
+  const link = new BleLink({
+    createCentral: () => central,
+    onError: (error) => errors.push(error)
+  })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+  const stopError = new Error('stop scan failed')
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  link.scanning = true
+  central.stopScan = () => {
+    calls.push('stopScan')
+    throw stopError
+  }
+  central.disconnect = () => {
+    calls.push('disconnect')
+    throw new Error('disconnect failed')
+  }
+  peripheral.destroy = () => {
+    calls.push('peripheral.destroy')
+    throw new Error('peripheral destroy failed')
+  }
+  central.destroy = () => {
+    calls.push('central.destroy')
+    throw new Error('central destroy failed')
+  }
+
+  try {
+    link.destroy()
+  } catch (error) {
+    t.fail(`teardown error escaped: ${error.message}`)
+    return
+  }
+
+  t.alike(calls, ['stopScan', 'disconnect', 'peripheral.destroy', 'central.destroy'])
+  t.is(errors[0], stopError)
+  t.is(link.state, 'destroyed')
+  t.is(link.central, null)
+  t.is(link.peripheral, null)
+})
+
+test('ble link fails closed when native setup operations throw', (t) => {
+  const cases = [
+    [
+      'startScan',
+      ({ link, central }, failure) => {
+        central.startScan = () => {
+          throw failure
+        }
+        link.start()
+      }
+    ],
+    [
+      'stopScan',
+      ({ link, central, discovered }, failure) => {
+        link.start()
+        central.stopScan = () => {
+          throw failure
+        }
+        central.emit('discover', discovered)
+      }
+    ],
+    [
+      'connect',
+      ({ link, central, discovered }, failure) => {
+        link.start()
+        central.connect = () => {
+          throw failure
+        }
+        central.emit('discover', discovered)
+      }
+    ],
+    [
+      'discoverServices',
+      ({ link, central, discovered, peripheral }, failure) => {
+        link.start()
+        central.emit('discover', discovered)
+        peripheral.discoverServices = () => {
+          throw failure
+        }
+        central.emit('connect', peripheral)
+      }
+    ],
+    [
+      'discoverCharacteristics',
+      ({ link, central, discovered, peripheral, service }, failure) => {
+        link.start()
+        central.emit('discover', discovered)
+        central.emit('connect', peripheral)
+        peripheral.discoverCharacteristics = () => {
+          throw failure
+        }
+        peripheral.emit('servicesDiscover', [service])
+      }
+    ],
+    [
+      'read',
+      ({ link, central, discovered, peripheral, service, characteristics }, failure) => {
+        link.start()
+        central.emit('discover', discovered)
+        central.emit('connect', peripheral)
+        peripheral.emit('servicesDiscover', [service])
+        peripheral.read = () => {
+          throw failure
+        }
+        peripheral.emit('characteristicsDiscover', service, characteristics)
+      }
+    ],
+    [
+      'subscribe',
+      ({ link, central, discovered, peripheral, service, characteristics }, failure) => {
+        link.start()
+        central.emit('discover', discovered)
+        central.emit('connect', peripheral)
+        peripheral.emit('servicesDiscover', [service])
+        peripheral.subscribe = () => {
+          throw failure
+        }
+        peripheral.emit('characteristicsDiscover', service, characteristics)
+      }
+    ]
+  ]
+
+  for (const [name, run] of cases) {
+    const errors = []
+    const fixture = makeBleFixture((error) => errors.push(error))
+    const failure = new Error(`${name} failed`)
+    let escaped = null
+    try {
+      run(fixture, failure)
+    } catch (error) {
+      escaped = error
+    }
+    t.is(escaped, null, `${name} error escaped`)
+    t.is(fixture.link.state, 'error', `${name} state`)
+    t.is(errors[0], failure, `${name} error`)
+  }
 })
 
 test('ble link reaches connected state through the oma gatt service', (t) => {
@@ -148,8 +338,10 @@ test('ble link reaches connected state through the oma gatt service', (t) => {
   t.is(link.state, 'connected')
   t.is(link.omaId, '000102030405060708090a0b0c0d0e0f')
 
-  const notification = Buffer.from([1, 2, 3])
-  peripheral.emit('notify', event, notification)
+  const notification = makeInteractionRequest()
+  for (const fragment of fragmentFrame(notification, 1)) {
+    peripheral.emit('notify', event, fragment)
+  }
   t.alike(events, [notification])
 
   central.emit('disconnect', peripheral)
@@ -204,6 +396,392 @@ test('invalid oma status tears down the ble link', (t) => {
   t.is(link.state, 'error')
   t.is(link.omaId, null)
   t.alike(events, [])
+})
+
+test('ble link emits only complete canonical notification frames', (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  const events = []
+  const link = new BleLink({
+    createCentral: () => central,
+    onEvent: (event) => events.push(event)
+  })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  peripheral.emit('read', status, makeStatus())
+  peripheral.emit('notifyState', event, true)
+
+  const frame = makeInteractionRequest()
+  const fragments = fragmentFrame(frame, 1)
+  for (const fragment of fragments.slice(0, -1)) {
+    peripheral.emit('notify', event, fragment)
+    t.alike(events, [])
+  }
+  peripheral.emit('notify', event, fragments.at(-1))
+  t.alike(events, [frame])
+
+  link.destroy()
+})
+
+test('ble link writes canonical frames as ordered fragments with response', async (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  const link = new BleLink({ createCentral: () => central })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  peripheral.emit('read', status, makeStatus())
+  peripheral.emit('notifyState', event, true)
+
+  t.is(typeof link.sendFrame, 'function')
+  if (typeof link.sendFrame !== 'function') return
+
+  const frame = makeInteractionRequest()
+  const expected = fragmentFrame(frame, 1)
+  const sent = link.sendFrame(frame)
+
+  for (const [index, fragment] of expected.entries()) {
+    t.is(peripheral.writes.length, index + 1)
+    t.is(peripheral.writes[index].characteristic, command)
+    t.alike(peripheral.writes[index].data, fragment)
+    t.is(peripheral.writes[index].withResponse, true)
+    peripheral.emit('write', command)
+  }
+
+  await sent
+  link.destroy()
+})
+
+test('ble link rejects a second active outbound transfer', async (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  const link = new BleLink({ createCentral: () => central })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  peripheral.emit('read', status, makeStatus())
+  peripheral.emit('notifyState', event, true)
+
+  const frame = makeInteractionRequest()
+  const fragments = fragmentFrame(frame, 1)
+  const first = link.sendFrame(frame)
+  let rejected = false
+
+  try {
+    link.sendFrame(frame)
+    t.fail('second outbound transfer was accepted')
+  } catch (error) {
+    rejected = true
+    t.is(error.message, 'oma BLE transfer is active')
+  }
+  if (!rejected) {
+    link.destroy()
+    return
+  }
+  t.is(peripheral.writes.length, 1)
+
+  for (const fragment of fragments) {
+    t.alike(peripheral.writes.at(-1).data, fragment)
+    peripheral.emit('write', command)
+  }
+  await first
+  link.destroy()
+})
+
+test('ble link rejects an outbound transfer when CoreBluetooth fails', async (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  const link = new BleLink({ createCentral: () => central })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+  const failure = new Error('write failed')
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  peripheral.emit('read', status, makeStatus())
+  peripheral.emit('notifyState', event, true)
+
+  let rejected = null
+  link.sendFrame(makeInteractionRequest()).catch((error) => {
+    rejected = error
+  })
+  peripheral.emit('error', failure)
+  await Promise.resolve()
+
+  t.is(rejected, failure)
+  t.is(link.state, 'error')
+})
+
+test('ble link fails closed when the native write call throws', async (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  const link = new BleLink({ createCentral: () => central })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+  const failure = new Error('native write failed')
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  peripheral.emit('read', status, makeStatus())
+  peripheral.emit('notifyState', event, true)
+  peripheral.write = () => {
+    throw failure
+  }
+
+  let rejected = null
+  link.sendFrame(makeInteractionRequest()).catch((error) => {
+    rejected = error
+  })
+  await Promise.resolve()
+
+  t.is(rejected, failure)
+  t.is(link.state, 'error')
+  t.ok(central.destroyed)
+})
+
+test('ble link times out a missing CoreBluetooth write response', async (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  let scheduled = null
+  const link = new BleLink({
+    createCentral: () => central,
+    setWriteTimer(callback, delay) {
+      scheduled = { callback, delay, cleared: false }
+      return scheduled
+    },
+    clearWriteTimer(timer) {
+      timer.cleared = true
+    }
+  })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  peripheral.emit('read', status, makeStatus())
+  peripheral.emit('notifyState', event, true)
+
+  let rejected = null
+  link.sendFrame(makeInteractionRequest()).catch((error) => {
+    rejected = error
+  })
+  t.ok(scheduled, 'write-response timeout was not scheduled')
+  if (!scheduled) return
+  t.is(scheduled.delay, TIMEOUTS_MS.BLE_ACK)
+  scheduled.callback()
+  await Promise.resolve()
+
+  t.is(rejected?.message, 'oma BLE write response timeout')
+  t.is(link.state, 'error')
+})
+
+test('ble link ignores a stale write timeout after write progress', async (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  const timers = []
+  const link = new BleLink({
+    createCentral: () => central,
+    setWriteTimer(callback, delay) {
+      const timer = { callback, delay, cleared: false }
+      timers.push(timer)
+      return timer
+    },
+    clearWriteTimer(timer) {
+      timer.cleared = true
+    }
+  })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  peripheral.emit('read', status, makeStatus())
+  peripheral.emit('notifyState', event, true)
+
+  const fragments = fragmentFrame(makeInteractionRequest(), 1)
+  const sent = link.sendFrame(makeInteractionRequest())
+  peripheral.emit('write', command)
+  t.is(timers.length, 2)
+  t.is(timers[0].cleared, true)
+  timers[0].callback()
+  t.is(link.state, 'connected')
+
+  for (const fragment of fragments.slice(1)) peripheral.emit('write', command)
+  await sent
+  link.destroy()
+})
+
+test('ble link rejects an outbound transfer on disconnect', async (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  const link = new BleLink({ createCentral: () => central })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  peripheral.emit('read', status, makeStatus())
+  peripheral.emit('notifyState', event, true)
+
+  let rejected = null
+  link.sendFrame(makeInteractionRequest()).catch((error) => {
+    rejected = error
+  })
+  central.emit('disconnect', peripheral)
+  await Promise.resolve()
+
+  t.is(rejected?.message, 'oma BLE disconnected')
+  t.is(link.state, 'disconnected')
+  peripheral.emit('write', command)
+  t.is(link.state, 'disconnected')
+})
+
+test('ble link rejects an outbound transfer on shutdown', async (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  const link = new BleLink({ createCentral: () => central })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  peripheral.emit('read', status, makeStatus())
+  peripheral.emit('notifyState', event, true)
+
+  let rejected = null
+  link.sendFrame(makeInteractionRequest()).catch((error) => {
+    rejected = error
+  })
+  link.destroy()
+  await Promise.resolve()
+
+  t.is(rejected?.message, 'oma BLE link destroyed')
+  t.is(link.state, 'destroyed')
+})
+
+test('ble link wraps the outbound transfer id from 0xffff to 1', async (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  const link = new BleLink({ createCentral: () => central })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  peripheral.emit('read', status, makeStatus())
+  peripheral.emit('notifyState', event, true)
+  link.nextTransferId = 0xffff
+
+  const frame = makeInteractionRequest()
+  const first = link.sendFrame(frame)
+  t.is(peripheral.writes[0].data.readUInt16BE(2), 0xffff)
+  for (const fragment of fragmentFrame(frame, 0xffff)) peripheral.emit('write', command)
+  await first
+
+  const second = link.sendFrame(frame)
+  t.is(peripheral.writes.at(-1).data.readUInt16BE(2), 1)
+  for (const fragment of fragmentFrame(frame, 1)) peripheral.emit('write', command)
+  await second
+  link.destroy()
+})
+
+test('ble link ignores stale write events after transfer completion', async (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  const link = new BleLink({ createCentral: () => central })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  peripheral.emit('read', status, makeStatus())
+  peripheral.emit('notifyState', event, true)
+
+  const frame = makeInteractionRequest()
+  const sent = link.sendFrame(frame)
+  for (const fragment of fragmentFrame(frame, 1)) peripheral.emit('write', command)
+  await sent
+  const writeCount = peripheral.writes.length
+
+  peripheral.emit('write', command)
+  t.is(peripheral.writes.length, writeCount)
+  t.is(link.state, 'connected')
+  link.destroy()
+})
+
+test('ble link resets reassembly state on disconnect and shutdown', (t) => {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  let resetCount = 0
+  const reassembler = {
+    push() {
+      return null
+    },
+    reset() {
+      resetCount++
+    }
+  }
+  const link = new BleLink({
+    createCentral: () => central,
+    createReassembler: () => reassembler
+  })
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const command = { uuid: BLE.COMMAND_UUID }
+  const event = { uuid: BLE.EVENT_UUID }
+  const status = { uuid: BLE.STATUS_UUID }
+
+  discoverGatt(link, central, discovered, peripheral, service, [command, event, status])
+  peripheral.emit('read', status, makeStatus())
+  peripheral.emit('notifyState', event, true)
+  link.nextTransferId = 42
+  central.emit('disconnect', peripheral)
+  t.is(resetCount, 1)
+  t.is(link.nextTransferId, 1)
+
+  link.destroy()
+  t.is(resetCount, 2)
 })
 
 test('loss of notification subscription fails the connected link', (t) => {
@@ -306,10 +884,12 @@ test(
       callbacks.onState({ state: 'connected', omaId })
       t.is(await connected, `ble connected: ${omaId}`)
 
-      const notification = Buffer.from([1, 2, 3])
+      const notification = makeInteractionRequest()
       const bleEvent = waitForEvent(app, 'ble-event')
+      const routeResult = waitForEvent(app, 'route-result')
       callbacks.onEvent(notification)
       t.alike(await bleEvent, notification)
+      t.alike(await routeResult, notification)
 
       const disconnected = waitForMessage(app, `ble disconnected: ${omaId}`)
       callbacks.onState({ state: 'disconnected', omaId })
@@ -345,6 +925,21 @@ function discoverGatt(link, central, discovered, peripheral, service, characteri
   peripheral.emit('characteristicsDiscover', service, characteristics)
 }
 
+function makeBleFixture(onError) {
+  const { BleLink } = require('../lib/ble-link')
+  const central = new FakeCentral()
+  const discovered = { id: 'peripheral-a' }
+  const peripheral = new FakePeripheral('peripheral-a')
+  const service = { uuid: BLE.SERVICE_UUID }
+  const characteristics = [
+    { uuid: BLE.COMMAND_UUID },
+    { uuid: BLE.EVENT_UUID },
+    { uuid: BLE.STATUS_UUID }
+  ]
+  const link = new BleLink({ createCentral: () => central, onError })
+  return { link, central, discovered, peripheral, service, characteristics }
+}
+
 function waitForMessage(app, expected) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -363,8 +958,14 @@ function waitForMessage(app, expected) {
   })
 }
 
-function waitForEvent(app, event) {
-  return new Promise((resolve) => app.once(event, resolve))
+function waitForEvent(app, event, timeout = 3000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${event} did not arrive`)), timeout)
+    app.once(event, (value) => {
+      clearTimeout(timer)
+      resolve(value)
+    })
+  })
 }
 
 function makeStatus() {
@@ -377,4 +978,16 @@ function makeStatus() {
   status[23] = 50
   status.writeUInt16BE(2, 24)
   return status
+}
+
+function makeInteractionRequest() {
+  return encodeFrame({
+    version: PROTOCOL_VERSION,
+    type: MESSAGE_TYPES.INTERACTION_REQUEST,
+    flags: FLAGS.ACK_REQUIRED,
+    messageId: Buffer.from('0000000100000001', 'hex'),
+    sourceId: Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex'),
+    destinationId: Buffer.from('101112131415161718191a1b1c1d1e1f', 'hex'),
+    payload: { interactionType: INTERACTIONS.GREET }
+  })
 }

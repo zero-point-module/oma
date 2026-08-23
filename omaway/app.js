@@ -43,7 +43,11 @@ module.exports = class App extends ReadyResource {
     if (this.createBleLink) {
       this.bleLink = this.createBleLink({
         onState: (state) => this._onBleState(state),
-        onEvent: (data) => this.emit('ble-event', Buffer.from(data)),
+        onEvent: (data) => {
+          const frame = Buffer.from(data)
+          this.emit('ble-event', frame)
+          this.forwardOmaEvent(frame)
+        },
         onError: (error) => this.emit('error', error)
       })
       this.bleLink.start()

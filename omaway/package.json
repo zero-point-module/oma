@@ -8,7 +8,9 @@
   "upgrade": "pear://5d1ap958is1ga9fgyokezdjgh153qn8fef1cizgykpxhgepqzphy",
   "scripts": {
     "format": "prettier . --write",
-    "test": "node ./node_modules/bare-runtime/bin/bare ./node_modules/brittle/bin/bare.js test/index.js",
+    "test": "npm run test:bare && npm run test:node",
+    "test:bare": "node ./node_modules/bare-runtime/bin/bare ./node_modules/brittle/bin/bare.js test/index.js",
+    "test:node": "node --test test/protocol.test.js test/ble-codec.test.js",
     "lint": "prettier . --check && lunte",
     "start": "node ./node_modules/bare-runtime/bin/bare bin.mjs --no-updates",
     "make": "node scripts/make.js",
