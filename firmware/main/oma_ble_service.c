@@ -123,10 +123,22 @@ static int oma_command_access(
         return BLE_ATT_ERR_UNLIKELY;
     }
 
+    if (value_length >= OMA_BLE_FRAGMENT_HEADER_BYTES &&
+        (uint16_t)value[4] + 1U == value[5]) {
+        ESP_LOGI(TAG, "BLE_FINAL callback_entry len=%u", value_length);
+    }
     oma_controller_lock();
+    if (value_length >= OMA_BLE_FRAGMENT_HEADER_BYTES &&
+        (uint16_t)value[4] + 1U == value[5]) {
+        ESP_LOGI(TAG, "BLE_FINAL mutex_acquired");
+    }
     outcome = oma_gatt_command_write(
         &controller, conn_handle, oma_now_ms(), value, value_length);
     oma_controller_unlock();
+    if (value_length >= OMA_BLE_FRAGMENT_HEADER_BYTES &&
+        (uint16_t)value[4] + 1U == value[5]) {
+        ESP_LOGI(TAG, "BLE_FINAL outcome=%d fragment=%d", outcome.result, outcome.fragment_status);
+    }
     if (outcome.result == OMA_GATT_MORE) {
         result = ble_npl_callout_reset(
             &receive_timeout,
@@ -138,7 +150,9 @@ static int oma_command_access(
             return BLE_ATT_ERR_UNLIKELY;
         }
     } else if (outcome.result != OMA_GATT_DUPLICATE) {
+        ESP_LOGI(TAG, "BLE_FINAL callout_stop_begin");
         ble_npl_callout_stop(&receive_timeout);
+        ESP_LOGI(TAG, "BLE_FINAL callout_stop_end");
     }
     return oma_gatt_to_att(outcome);
 }

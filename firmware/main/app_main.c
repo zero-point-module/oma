@@ -31,6 +31,17 @@ static nvs_handle_t oma_nvs_handle;
 static uint32_t oma_state_generation;
 static uint8_t oma_state_slot;
 
+typedef struct {
+    oma_gatt_frame_slot_t slot;
+    uint8_t response_id[OMA_MESSAGE_ID_BYTES];
+    oma_frame_t frame;
+    oma_core_effects_t effects;
+    oma_persisted_state_t state_before;
+    oma_persisted_state_t state_after;
+} oma_command_workspace_t;
+
+static oma_command_workspace_t oma_command_workspace;
+
 static bool id_is_nonzero(const uint8_t oma_id[OMA_ID_BYTES])
 {
     size_t index;
@@ -171,35 +182,41 @@ static void update_ble_status(void)
 
 static void process_ble_commands(void)
 {
-    oma_gatt_frame_slot_t slot;
+    oma_command_workspace_t *const workspace = &oma_command_workspace;
 
-    while (oma_ble_service_pop_command(&slot) == OMA_GATT_OK) {
-        uint8_t response_id[OMA_MESSAGE_ID_BYTES];
-        oma_frame_t frame;
-        oma_core_effects_t effects;
+    while (oma_ble_service_pop_command(&workspace->slot) == OMA_GATT_OK) {
         oma_core_status_t result;
-        oma_persisted_state_t state_before;
-        oma_persisted_state_t state_after;
 
-        if (oma_protocol_decode(slot.bytes, slot.length, &frame) != OMA_PROTOCOL_OK) {
+        ESP_LOGI(TAG, "BLE_COMMAND dequeued generation=%" PRIu32, workspace->slot.connection_generation);
+
+        if (oma_protocol_decode(
+                workspace->slot.bytes,
+                workspace->slot.length,
+                &workspace->frame) != OMA_PROTOCOL_OK) {
             ESP_LOGW(TAG, "queued command failed canonical validation");
             continue;
         }
-        make_response_message_id(response_id);
-        oma_state_from_core(&oma_core, &state_before);
+        make_response_message_id(workspace->response_id);
+        oma_state_from_core(&oma_core, &workspace->state_before);
         result = oma_core_receive_frame(
             &oma_core,
-            &frame,
+            &workspace->frame,
             (uint32_t)(esp_timer_get_time() / 1000U),
-            response_id,
-            &effects);
+            workspace->response_id,
+            &workspace->effects);
         if (result == OMA_CORE_OK) {
-            oma_state_from_core(&oma_core, &state_after);
-            if (memcmp(&state_before, &state_after, sizeof(state_before)) != 0 &&
+            oma_state_from_core(&oma_core, &workspace->state_after);
+            if (memcmp(
+                    &workspace->state_before,
+                    &workspace->state_after,
+                    sizeof(workspace->state_before)) != 0 &&
                 persist_core_state() != ESP_OK) {
                 ESP_LOGE(TAG, "cannot persist Oma state");
             }
-            publish_effects(&effects, slot.connection_generation);
+            publish_effects(
+                &workspace->effects,
+                workspace->slot.connection_generation);
+            ESP_LOGI(TAG, "BLE_COMMAND effects=%u", workspace->effects.frame_count);
             update_ble_status();
         } else {
             ESP_LOGW(TAG, "command rejected by core: %d", result);
