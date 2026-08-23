@@ -8,7 +8,7 @@ endif()
 include("${OMAY_DIR}/platform/esp32/oma_ui_component.cmake")
 
 set(OMAY_EXPECTED_CONTENT_SHA256
-    "cc0664639f6a666481b0e070c18a63f884b09ad3be08d7de5bc00d7e270541e4")
+    "3056231ece6b326df99953c996579a61eef0977878694e2657c9fbb9eb2a2295")
 file(GLOB_RECURSE OMAY_PIN_FILES
     "${OMAY_DIR}/src/*.c"
     "${OMAY_DIR}/src/*.h"
