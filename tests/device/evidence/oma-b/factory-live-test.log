@@ -1,0 +1,104 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0xa (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30c0
+entry 0x403c88b8
+
+###################################################
+#  Solana Badge Test
+#  built Jul 21 2026 17:59:55
+#  chip ESP32-S3 rev2  240 MHz  flash 16MB  heap 302964B
+#  USB HID compiled in | USB CDC log on | UART0 log on GPIO43/44
+#  reset reason: power-on
+###################################################
+Boot order: RGB -> LCD/backlight -> PDM mic -> USB HID -> I2C.
+Boot 1/4: RGB WS2812B self-test
+
+Native USB: HID mouse + CDC serial started on GPIO19 D- / GPIO20 D+.
+
+Splash 1/2: Solana
+
+Splash 2/2: Developed by SKYRIZZ
+
+PDM microphones: OK (L -60dB, R -60dB)
+
+--- I2C bus scan 0x08..0x77 ---
+    SDA=GPIO10 SCL=GPIO9 @100000Hz  lines: SDA=HIGH SCL=HIGH
+    0x20  ACK   TCA9534 buttons
+    0x48  ACK   SE050 secure element
+    0x4A  ACK   unexpected device
+--- scan done: 3 device(s) responding ---
+--- I2C device init ---
+
+GT911 latched at 0x14 (INT HIGH during reset)
+--- GT911 firmware health ---
+  HW info  (0x4220): 00900600
+  Product  (0x8140): '911 '
+  Firmware (0x8144): 0x1060
+  Resolution(0x8146): 0x0  <- ZERO: no config loaded
+  Vendor id(0x814A): 0xFF
+  FW status(0x41E4): 0xBE -> OK
+-----------------------------
+  GT911    : OK @0x14 id=911
+--- GT911 config (0x8047) ---
+  config version : 0x00
+  X resolution   : 0
+  Y resolution   : 0
+  touch number   : 0
+  module switch1 : 0x00 (INT mode bits 0-1)
+  module switch2 : 0x00
+  raw           : 00 00 00 00 00 00 00 00 00 00 00
+  !! config looks invalid - the controller will not report touches.
+  note: sketch assumes 240x320; coordinates will be scaled wrong.
+-----------------------------
+  TCA9534  : OK @0x20 input=0x3F
+
+  SE050    : OK @0x48 ATR 35B: A5 82 00 DA 4F FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+
+========== MODULE STATUS ==========
+  LCD ILI9341 : PASS  320x240 rot=1  SPI cs=12 dc=13 rst=14 bl=7
+  PDM mic     : PASS  clk=GPIO47 data=GPIO48 16000Hz  L=-60dB R=-60dB
+  GT911 touch : PASS  @0x14 id=911
+  TCA9534 btns: PASS  @0x20 input=0x3F
+  SE050       : PASS  @0x48 ATR=35B
+  Battery ADC : 4.73V raw=2791 (GPIO1, divider x2.0)
+  WS2812B RGB : PASS  GPIO2 x2
+  USB HID     : PASS (mouse enumerated)
+  I2C bus     : idle/ok  known: 20 14 48
+===================================
+
+--- I2C bus scan 0x08..0x77 ---
+    SDA=GPIO10 SCL=GPIO9 @100000Hz  lines: SDA=HIGH SCL=HIGH
+    0x14  ACK   GT911 touch (alt addr)
+    0x20  ACK   TCA9534 buttons
+    0x48  ACK   SE050 secure element
+    0x4A  ACK   unexpected device
+--- scan done: 4 device(s) responding ---
+
+RGB LED ON from PB2: R=0 G=255 B=0 for 2200ms
+PB2 pressed
+RGB LED ON from PB1: R=255 G=0 B=0 for 2200ms
+PB1 pressed
+RGB LED ON from PB3: R=0 G=0 B=255 for 2200ms
+PB3 pressed
+RGB LED ON from PB4: R=0 G=255 B=255 for 2200ms
+PB4 pressed
+RGB LED ON from PB5: R=255 G=0 B=255 for 2200ms
+PB5 pressed
+RGB LED ON from PB6: R=255 G=255 B=0 for 2200ms
+PB6 pressed
+
+Battery: 4.729V raw=2788 adc=2354mV divider=x2.0
+
+Mic: found=1 L=-40.9dB(28%) R=-39.3dB(28%) dcL=1641.9 dcR=1588.9 swapLR=0
+
+SE050 re-test...
+SE050 OK, ATR 35B: A5 82 00 DA 4F FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+
+RGB self-test...
+Boot 1/4: RGB WS2812B self-test
+RGB self-test done.

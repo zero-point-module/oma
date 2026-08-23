@@ -1,0 +1,15 @@
+﻿{
+    "device":  "oma-b",
+    "port":  "COM8",
+    "chip":  "esp32s3",
+    "start_address":  "0x0",
+    "length":  "0x1000000",
+    "expected_bytes":  16777216,
+    "image":  {
+                  "file":  "oma-b-full-flash.bin",
+                  "bytes":  16777216,
+                  "sha256":  "2dfa81298d2a045d132560237f109c02aa57dbfc2c057fdd2818f151239e90d5"
+              },
+    "verification":  "esptool verify-flash digest matched the device at address 0x0",
+    "verified":  true
+}

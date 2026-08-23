@@ -1,0 +1,22 @@
+[boot] splash 2/2: developed by SKYRIZZ
+[fs] LittleFS mounted, 224/9728 KB used
+[fs] 6 app(s) installed
+[cert] 0 certificate(s) installed
+[btn] TCA9534 @0x20 ready, input=0x3F
+[btn] TCA9534 init ok
+[i2c] scanning bus... SDA(GPIO10)=HIGH SCL(GPIO9)=LOW @100000Hz
+[i2c] 0 device(s)
+[i2c]   probe 0x20 timeout=8ms -> 5 (timeout)
+[i2c]   probe 0x48 timeout=8ms -> 5 (timeout)
+[i2c]   probe 0x20 timeout=50ms -> 5 (timeout)
+[i2c]   probe 0x48 timeout=50ms -> 5 (timeout)
+[i2c]   probe 0x20 timeout=200ms -> 5 (timeout)
+[i2c]   probe 0x48 timeout=200ms -> 5 (timeout)
+[id] GfM31GKa, software (1 ms)
+[lua] Lua 5.4.8, heap cap 1024 KB from PSRAM
+[now] up on channel 1 as 'badge-BFC8'
+[broker] enabled, https://broker.solanadefcon.com
+[fs] 6 app(s) installed
+[os] ready
+[i2c] bus is held low (error 2: NACK on address) - recovering
+[btn] TCA9534 stopped answering (error 2: NACK on address) - re-probing

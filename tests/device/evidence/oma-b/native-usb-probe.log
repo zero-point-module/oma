@@ -1,0 +1,10 @@
+PORT: COM7
+USB device: VID_303A PID_1001
+Interfaces: HID and USB Serial Device
+
+=== INITIAL ===
+=== COMMAND r ===
+=== COMMAND s ===
+=== END ===
+
+No serial text was returned during the capture.

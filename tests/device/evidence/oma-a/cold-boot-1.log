@@ -1,0 +1,43 @@
+JJ:JJJJ???1?bs????)??;jJJJJJJJ?ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x2b (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x10cc
+load:0x403c8700,len:0xc2c
+load:0x403cb700,len:0x30b0
+entry 0x403c88b8
+
+###################################################
+#  Solana OS 0.1.0
+#  built Aug  7 2026 08:50:20
+#  chip ESP32-S3 rev2  240 MHz  flash 16MB  psram 8192KB
+###################################################
+[cfg] settings loaded, device name 'badge-0000'
+[lcd] ready 320x240, 150 KB framebuffer in PSRAM
+[boot] splash 1/2: Solana
+[boot] splash 2/2: developed by SKYRIZZ
+[fs] LittleFS mounted, 224/9728 KB used
+[fs] 6 app(s) installed
+[cert] 0 certificate(s) installed
+[btn] TCA9534 @0x20 ready, input=0x3F
+[btn] TCA9534 init ok
+[i2c] scanning bus... SDA(GPIO10)=HIGH SCL(GPIO9)=LOW @100000Hz
+[i2c] 0 device(s)
+[i2c]   probe 0x20 timeout=8ms -> 5 (timeout)
+[i2c]   probe 0x48 timeout=8ms -> 5 (timeout)
+[i2c]   probe 0x20 timeout=50ms -> 5 (timeout)
+[i2c]   probe 0x48 timeout=50ms -> 5 (timeout)
+[i2c]   probe 0x20 timeout=200ms -> 5 (timeout)
+[i2c]   probe 0x48 timeout=200ms -> 5 (timeout)
+[id] GfM31GKa, software (1 ms)
+[lua] Lua 5.4.8, heap cap 1024 KB from PSRAM
+[now] up on channel 1 as 'badge-BFC8'
+[broker] enabled, https://broker.solanadefcon.com
+[fs] 6 app(s) installed
+[os] ready
+[i2c] bus is held low (error 2: NACK on address) - recovering
+[btn] TCA9534 stopped answering (error 2: NACK on address) - re-probing
+[os] up 30s  heap 195KB  psram 7976KB  batt 100%  btn=-- int=H  launcher
+[i2c] bus did not come back after 5 attempts - giving up (Settings > Device info to retry)
+[os] up 60s  heap 195KB  psram 7976KB  batt 100%  btn=-- int=H  launcher
