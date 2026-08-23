@@ -2,3 +2,20 @@
 .DS_Store
 .tools
 skills
+
+# Python caches
+.pytest_cache/
+**/__pycache__/
+*.py[cod]
+
+# ESP-IDF generated output and local configurations
+/build-clean-*/
+/build-f4/
+/firmware/build/
+/firmware/sdkconfig
+/firmware/sdkconfig.clean-*
+/firmware/sdkconfig.f4
+
+# Mobile dependencies and generated bundle
+/mobile/node_modules/
+/mobile/dist/
