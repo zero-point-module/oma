@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Pixelify+Sans:wght@400;500;600&amp;family=Alegreya:ital,wght@0,400;0,500;1,400;1,500&amp;display=swap" rel="stylesheet">
+<style>
+html { background: #17181b; }
+body { margin: 0; background: #17181b; }
+a { color: #b9a8ff; text-decoration: none; }
+a:hover { color: #e6dcff; }
+@keyframes omaTwink { 0%, 100% { opacity: .3; } 50% { opacity: .9; } }
+@keyframes omaFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes omaFall { 0% { transform: translateY(-30px); opacity: 0; } 30% { opacity: .9; } 100% { transform: translateY(34px); opacity: 0; } }
+@keyframes omaShoot { 0% { transform: translate(0,0) rotate(30deg); opacity: 0; } 4% { opacity: .9; } 11% { transform: translate(110px,64px) rotate(30deg); opacity: 0; } 100% { transform: translate(110px,64px) rotate(30deg); opacity: 0; } }
+@keyframes omaTravel { 0% { left: 0%; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+</style>
+</helmet>
+<section style="display:flex;flex-direction:column;gap:34px;padding:48px 56px 96px;font-family:'IBM Plex Mono',monospace;background:#17181b;width:max-content;min-width:100%;box-sizing:border-box;">
+  <div style="display:flex;flex-direction:column;gap:8px;">
+    <div style="font-size:26px;font-weight:600;letter-spacing:0.3em;color:#e8e6e0;">OMA · DEVICE SCREENS — FINAL SET</div>
+    <div style="font-size:13px;color:#8a8d93;letter-spacing:0.06em;">ILI9341 2.8&quot; · 320×240 RGB565 landscape · shown @2× · 64×64 sprites at integer scale · text ≥8 device px · animations confined to small dirty-rects (SPI partial redraws)</div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3, 640px);gap:44px;align-items:start;">
+    <div id="4a" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <div style="font-size:13px;font-weight:600;color:#17181b;background:#a78bff;padding:2px 8px;">4a</div>
+        <div style="font-size:15px;font-weight:600;letter-spacing:0.18em;color:#e8e6e0;">THE NIGHT CLOCK</div>
+        <div style="font-size:12px;color:#8a8d93;">idle · low power — clock, moon, and a sleeping creature</div>
+      </div>
+      <div style="width:640px;height:480px;position:relative;overflow:hidden;background:#080414;">
+        <div style="position:absolute;left:110px;top:110px;width:10px;height:2px;background:linear-gradient(90deg,#cdbfff,transparent);animation:omaShoot 11s linear infinite 2s both;"></div>
+        <div style="position:absolute;right:76px;top:64px;width:54px;height:54px;">
+          <div style="position:absolute;inset:0;border-radius:50%;background:#cdbfff;opacity:0.75;"></div>
+          <div style="position:absolute;left:-14px;top:-7px;width:50px;height:50px;border-radius:50%;background:#080414;"></div>
+        </div>
+        <div style="position:absolute;left:0;right:0;top:132px;text-align:center;font-family:'Pixelify Sans',monospace;font-size:96px;color:#8f7ad6;">03:41</div>
+        <img src="assets/tex.png" alt="tex" style="position:absolute;left:50%;bottom:48px;transform:translateX(-50%);width:128px;height:128px;image-rendering:pixelated;opacity:0.4;">
+        <div style="position:absolute;left:calc(50% + 56px);bottom:166px;font-family:'Pixelify Sans',monospace;color:#8f7ad6;font-size:22px;animation:omaFloat 3s ease-in-out infinite;">z</div>
+        <div style="position:absolute;left:calc(50% + 78px);bottom:194px;font-family:'Pixelify Sans',monospace;color:#4b3a7a;font-size:18px;animation:omaFloat 3s ease-in-out infinite 0.7s;">z</div>
+        <div style="position:absolute;left:calc(50% + 98px);bottom:220px;font-family:'Pixelify Sans',monospace;color:#241744;font-size:15px;animation:omaFloat 3s ease-in-out infinite 1.4s;">z</div>
+      </div>
+    </div>
+    <div id="5a" style="display:flex;flex-direction:column;gap:12px;width:640px;flex:none;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <div style="font-size:13px;font-weight:600;color:#17181b;background:#a78bff;padding:2px 8px;">5a</div>
+        <div style="font-size:15px;font-weight:600;letter-spacing:0.18em;color:#e8e6e0;">THE BUBBLE</div>
+        <div style="font-size:12px;color:#8a8d93;">talking — pale bubble, void text, chunky pixel shadow</div>
+      </div>
+      <div style="width:640px;height:480px;position:relative;overflow:hidden;background:#0d0720;">
+        <div style="position:absolute;left:0;top:0;width:3px;height:3px;background:#4b3a7a;animation:omaTwink 4.4s ease-in-out infinite;box-shadow:560px 420px 0 #4b3a7a, 90px 400px 0 #241744;"></div>
+        <div style="position:absolute;left:0;top:0;width:3px;height:3px;background:#241744;animation:omaTwink 3.1s ease-in-out infinite 1.4s;box-shadow:60px 120px 0 #241744, 600px 340px 0 #241744, 480px 120px 0 #241744;"></div>
+        <div style="position:absolute;left:60px;top:330px;width:10px;height:2px;background:linear-gradient(90deg,#cdbfff,transparent);animation:omaShoot 13s linear infinite 5s both;"></div>
+        <div style="position:absolute;left:26px;top:22px;display:flex;align-items:center;gap:9px;font-family:'Pixelify Sans',monospace;font-size:18px;letter-spacing:0.12em;color:#8f7ad6;"><img src="assets/tex.png" style="width:32px;height:32px;image-rendering:pixelated;"><span>TEX</span></div>
+        <div style="position:absolute;right:26px;top:22px;display:flex;align-items:center;gap:7px;font-family:'Pixelify Sans',monospace;font-size:18px;letter-spacing:0.12em;color:#8f7ad6;"><span style="display:inline-flex;align-items:center;gap:2px;"><span style="display:inline-block;width:26px;height:14px;border:2px solid #8f7ad6;padding:2px;box-sizing:border-box;"><span style="display:block;width:88%;height:100%;background:#8f7ad6;"></span></span><span style="display:inline-block;width:4px;height:6px;background:#8f7ad6;"></span></span><span>88</span><span style="color:#4b3a7a;">·</span><span style="display:inline-block;position:relative;width:16px;height:16px;border:2px solid #8f7ad6;border-radius:50%;box-sizing:border-box;"><span style="position:absolute;left:5px;top:2px;width:2px;height:5px;background:#8f7ad6;"></span><span style="position:absolute;left:5px;top:5px;width:4px;height:2px;background:#8f7ad6;"></span></span><span>14:02</span></div>
+        <div style="position:absolute;right:36px;top:76px;width:324px;">
+          <div style="position:relative;background:#e6dcff;border-radius:16px;box-shadow:7px 7px 0 rgba(122,92,255,0.3);padding:14px 18px 16px;">
+            <div style="margin-bottom:9px;"><span style="display:inline-flex;align-items:center;gap:6px;background:#1a1038;border:2px solid #3c2a6e;border-radius:6px;padding:5px 10px 5px 6px;"><img src="assets/merle.png" style="width:32px;height:32px;image-rendering:pixelated;"><span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.1em;color:#cdbfff;">MERLE</span><span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.1em;color:#6b57a8;">c44e</span></span></div>
+            <div style="font-family:'Pixelify Sans',monospace;font-size:26px;line-height:1.5;color:#1a1038;">hey! the package arrived this morning.</div>
+            <div style="position:absolute;left:42px;bottom:-19px;width:0;height:0;border-top:22px solid #e6dcff;border-right:18px solid transparent;transform:rotate(8deg);"></div>
+          </div>
+        </div>
+        <img src="assets/tex.png" alt="tex" style="position:absolute;left:56px;bottom:40px;width:256px;height:256px;image-rendering:pixelated;">
+        <div style="position:absolute;left:296px;bottom:246px;color:#e8b74a;font-size:13px;animation:omaTwink 1s ease-in-out infinite;">✴</div>
+      </div>
+    </div>
+    <div id="5b" style="display:flex;flex-direction:column;gap:12px;width:640px;flex:none;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <div style="font-size:13px;font-weight:600;color:#17181b;background:#a78bff;padding:2px 8px;">5b</div>
+        <div style="font-size:15px;font-weight:600;letter-spacing:0.18em;color:#e8e6e0;">THE OVERFLOW</div>
+        <div style="font-size:12px;color:#8a8d93;">same bubble grown to the panel — fade + pager when text runs long</div>
+      </div>
+      <div style="width:640px;height:480px;position:relative;overflow:hidden;background:#0d0720;">
+        <div style="position:absolute;left:0;top:0;width:3px;height:3px;background:#4b3a7a;animation:omaTwink 4.4s ease-in-out infinite;box-shadow:600px 430px 0 #4b3a7a, 590px 60px 0 #241744;"></div>
+        <div style="position:absolute;left:0;top:0;width:3px;height:3px;background:#241744;animation:omaTwink 3.3s ease-in-out infinite 1.6s;box-shadow:40px 440px 0 #241744, 300px 440px 0 #241744;"></div>
+        <div style="position:absolute;left:26px;top:22px;display:flex;align-items:center;gap:9px;font-family:'Pixelify Sans',monospace;font-size:18px;letter-spacing:0.12em;color:#8f7ad6;"><img src="assets/tex.png" style="width:32px;height:32px;image-rendering:pixelated;"><span>TEX</span></div>
+        <div style="position:absolute;right:26px;top:22px;display:flex;align-items:center;gap:7px;font-family:'Pixelify Sans',monospace;font-size:18px;letter-spacing:0.12em;color:#8f7ad6;"><span style="display:inline-flex;align-items:center;gap:2px;"><span style="display:inline-block;width:26px;height:14px;border:2px solid #8f7ad6;padding:2px;box-sizing:border-box;"><span style="display:block;width:88%;height:100%;background:#8f7ad6;"></span></span><span style="display:inline-block;width:4px;height:6px;background:#8f7ad6;"></span></span><span>88</span><span style="color:#4b3a7a;">·</span><span style="display:inline-block;position:relative;width:16px;height:16px;border:2px solid #8f7ad6;border-radius:50%;box-sizing:border-box;"><span style="position:absolute;left:5px;top:2px;width:2px;height:5px;background:#8f7ad6;"></span><span style="position:absolute;left:5px;top:5px;width:4px;height:2px;background:#8f7ad6;"></span></span><span>14:02</span></div>
+        <div style="position:absolute;left:34px;right:34px;top:76px;">
+          <div style="position:relative;background:#e6dcff;border-radius:16px;box-shadow:7px 7px 0 rgba(122,92,255,0.3);padding:14px 18px 12px;">
+            <div style="margin-bottom:9px;"><span style="display:inline-flex;align-items:center;gap:6px;background:#1a1038;border:2px solid #3c2a6e;border-radius:6px;padding:5px 10px 5px 6px;"><img src="assets/merle.png" style="width:32px;height:32px;image-rendering:pixelated;"><span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.1em;color:#cdbfff;">MERLE</span><span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.1em;color:#6b57a8;">c44e</span></span></div>
+            <div style="position:relative;height:154px;overflow:hidden;">
+              <div style="font-family:'Pixelify Sans',monospace;font-size:24px;line-height:1.6;color:#1a1038;">hey! the package arrived this morning. also, a storm is coming in tonight — bring the plants inside, tell sage to close the windows, and remember that pip still owes me three coins from last week. talk later.</div>
+              <div style="position:absolute;left:0;right:0;bottom:0;height:32px;background:linear-gradient(rgba(230,220,255,0), #e6dcff);"></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:6px;font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;color:#7a5cff;">
+              <span>1/3</span><span style="animation:omaTwink 1.1s ease-in-out infinite;">▾</span>
+            </div>
+            <div style="position:absolute;left:56px;bottom:-19px;width:0;height:0;border-top:22px solid #e6dcff;border-right:18px solid transparent;transform:rotate(8deg);"></div>
+          </div>
+          <div style="position:absolute;right:-6px;bottom:-34px;width:10px;height:10px;border-radius:50%;background:#e6dcff;opacity:0.7;"></div>
+          <div style="position:absolute;right:-18px;bottom:-52px;width:6px;height:6px;border-radius:50%;background:#e6dcff;opacity:0.4;"></div>
+        </div>
+        <img src="assets/tex.png" alt="tex" style="position:absolute;left:24px;bottom:-16px;width:128px;height:128px;image-rendering:pixelated;">
+      </div>
+    </div>
+    <div id="4c" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <div style="font-size:13px;font-weight:600;color:#17181b;background:#a78bff;padding:2px 8px;">4c</div>
+        <div style="font-size:15px;font-weight:600;letter-spacing:0.18em;color:#e8e6e0;">THE SÉANCE</div>
+        <div style="font-size:12px;color:#8a8d93;">hearing — the device microphone is live</div>
+      </div>
+      <div style="width:640px;height:480px;position:relative;overflow:hidden;background:#080414;">
+        <div style="position:absolute;left:110px;top:110px;width:10px;height:2px;background:linear-gradient(90deg,#cdbfff,transparent);animation:omaShoot 11s linear infinite 2s both;"></div>
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(205,191,255,0.4), rgba(205,191,255,0.03));clip-path:polygon(43% 0, 57% 0, 78% 100%, 22% 100%);"></div>
+        <div style="position:absolute;left:0;top:0;width:3px;height:3px;background:#241744;animation:omaTwink 4.2s ease-in-out infinite;box-shadow:70px 110px 0 #241744, 100px 300px 0 #241744;"></div>
+        <div style="position:absolute;left:0;top:0;width:3px;height:3px;background:#241744;animation:omaTwink 3.2s ease-in-out infinite 1.5s;box-shadow:560px 90px 0 #241744, 580px 280px 0 #241744;"></div>
+        <div style="position:absolute;left:26px;top:22px;display:flex;align-items:center;gap:9px;font-family:'Pixelify Sans',monospace;font-size:18px;letter-spacing:0.12em;color:#4b3a7a;"><img src="assets/merle.png" style="width:32px;height:32px;image-rendering:pixelated;"><span>MERLE</span></div>
+        <div style="position:absolute;right:26px;top:22px;display:flex;align-items:center;gap:7px;font-family:'Pixelify Sans',monospace;font-size:18px;letter-spacing:0.12em;color:#4b3a7a;"><span style="display:inline-flex;align-items:center;gap:2px;"><span style="display:inline-block;width:26px;height:14px;border:2px solid #4b3a7a;padding:2px;box-sizing:border-box;"><span style="display:block;width:88%;height:100%;background:#4b3a7a;"></span></span><span style="display:inline-block;width:4px;height:6px;background:#4b3a7a;"></span></span><span>88</span><span style="color:#241744;">·</span><span style="display:inline-block;position:relative;width:16px;height:16px;border:2px solid #4b3a7a;border-radius:50%;box-sizing:border-box;"><span style="position:absolute;left:5px;top:2px;width:2px;height:5px;background:#4b3a7a;"></span><span style="position:absolute;left:5px;top:5px;width:4px;height:2px;background:#4b3a7a;"></span></span><span>14:02</span></div>
+        <div style="position:absolute;left:308px;top:90px;width:4px;height:4px;background:#e6dcff;animation:omaFall 2.4s linear infinite both;"></div>
+        <div style="position:absolute;left:336px;top:150px;width:3px;height:3px;background:#cdbfff;animation:omaFall 2.4s linear infinite 0.8s both;"></div>
+        <div style="position:absolute;left:292px;top:210px;width:3px;height:3px;background:#8f7ad6;animation:omaFall 2.4s linear infinite 1.6s both;"></div>
+        <div style="position:absolute;left:0;right:0;top:96px;text-align:center;font-family:'Alegreya',serif;font-size:30px;font-style:italic;color:#e6dcff;">listening…</div>
+        <div style="position:absolute;left:0;right:0;top:150px;display:flex;justify-content:center;align-items:flex-end;gap:6px;">
+          <span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;color:#8f7ad6;margin-right:10px;">MIC ON</span>
+          <span style="width:8px;height:12px;background:#241744;"></span>
+          <span style="width:8px;height:20px;background:#8f7ad6;animation:omaTwink 0.9s ease-in-out infinite;"></span>
+          <span style="width:8px;height:28px;background:#cdbfff;animation:omaTwink 0.7s ease-in-out infinite 0.2s;"></span>
+          <span style="width:8px;height:20px;background:#8f7ad6;animation:omaTwink 0.9s ease-in-out infinite 0.4s;"></span>
+          <span style="width:8px;height:12px;background:#241744;"></span>
+        </div>
+        <img src="assets/merle.png" alt="merle" style="position:absolute;left:50%;bottom:-36px;transform:translateX(-50%);width:256px;height:256px;image-rendering:pixelated;">
+      </div>
+    </div>
+    <div id="4d" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <div style="font-size:13px;font-weight:600;color:#17181b;background:#a78bff;padding:2px 8px;">4d</div>
+        <div style="font-size:15px;font-weight:600;letter-spacing:0.18em;color:#e8e6e0;">THE CONSTELLATION</div>
+        <div style="font-size:12px;color:#8a8d93;">transfer — the real route, live: me → omaway → peer</div>
+      </div>
+      <div style="width:640px;height:480px;position:relative;overflow:hidden;background:#0d0720;">
+        <div style="position:absolute;left:0;top:0;width:3px;height:3px;background:#4b3a7a;animation:omaTwink 5s ease-in-out infinite;box-shadow:60px 200px 0 #241744, 400px 420px 0 #4b3a7a, 150px 60px 0 #241744;"></div>
+        <div style="position:absolute;left:0;top:0;width:3px;height:3px;background:#241744;animation:omaTwink 3.6s ease-in-out infinite 1.8s;box-shadow:200px 440px 0 #241744, 600px 250px 0 #241744, 560px 440px 0 #241744;"></div>
+        <div style="position:absolute;left:400px;top:60px;width:10px;height:2px;background:linear-gradient(90deg,#cdbfff,transparent);animation:omaShoot 15s linear infinite 7s both;"></div>
+        <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:560px;height:560px;border-radius:50%;border:1px solid #1a1038;"></div>
+        <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:420px;height:420px;border-radius:50%;border:1px solid #160d2e;"></div>
+        <div style="position:absolute;left:26px;top:22px;display:flex;align-items:center;gap:9px;font-family:'Pixelify Sans',monospace;font-size:18px;letter-spacing:0.12em;color:#8f7ad6;"><img src="assets/merle.png" style="width:32px;height:32px;image-rendering:pixelated;"><span>MERLE</span></div>
+        <div style="position:absolute;right:26px;top:22px;display:flex;align-items:center;gap:7px;font-family:'Pixelify Sans',monospace;font-size:18px;letter-spacing:0.12em;color:#8f7ad6;"><span style="display:inline-block;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:8px solid #e8b74a;"></span><span style="color:#e8b74a;">17</span><span style="color:#4b3a7a;">·</span><span style="display:inline-block;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid #8f7ad6;"></span><span>42</span></div>
+        <div style="position:absolute;left:170px;top:348px;width:205px;height:2px;background:linear-gradient(90deg,#4b3a7a,#e8b74a);transform:rotate(-38.7deg);transform-origin:left center;">
+          <span style="position:absolute;top:-3px;width:8px;height:8px;background:#e8b74a;animation:omaTravel 2.4s linear infinite;"></span>
+        </div>
+        <div style="position:absolute;left:330px;top:220px;width:179px;height:2px;background:linear-gradient(90deg,#e8b74a,#cdbfff);transform:rotate(-33.2deg);transform-origin:left center;">
+          <span style="position:absolute;top:-3px;width:8px;height:8px;background:#cdbfff;animation:omaTravel 2.4s linear infinite 1.2s both;"></span>
+        </div>
+        <div style="position:absolute;left:330px;top:220px;width:222px;height:2px;background:#241744;transform:rotate(24.5deg);transform-origin:left center;"></div>
+        <div style="position:absolute;left:330px;top:220px;width:143px;height:2px;background:#241744;transform:rotate(-118.4deg);transform-origin:left center;"></div>
+        <div style="position:absolute;left:330px;top:220px;width:248px;height:2px;background:repeating-linear-gradient(90deg,#1a1038 0 6px,transparent 6px 12px);transform:rotate(-163.6deg);transform-origin:left center;"></div>
+        <div style="position:absolute;left:314px;top:204px;width:32px;height:32px;border:2px solid rgba(232,183,74,0.45);transform:rotate(45deg);animation:omaTwink 2s ease-in-out infinite;"></div>
+        <div style="position:absolute;left:322px;top:212px;width:16px;height:16px;background:#e8b74a;transform:rotate(45deg);"></div>
+        <div style="position:absolute;left:356px;top:210px;font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;color:#e8b74a;">OMAWAY</div>
+        <img src="assets/merle.png" alt="merle" style="position:absolute;left:138px;top:316px;width:64px;height:64px;image-rendering:pixelated;">
+        <div style="position:absolute;left:126px;top:386px;font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;color:#cdbfff;">MERLE · ME</div>
+        <div style="position:absolute;left:470px;top:112px;width:10px;height:10px;background:#cdbfff;"></div>
+        <div style="position:absolute;left:488px;top:104px;display:flex;align-items:center;gap:6px;"><img src="assets/tex.png" style="width:32px;height:32px;image-rendering:pixelated;"><span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;color:#cdbfff;">TEX</span></div>
+        <div style="position:absolute;left:528px;top:308px;width:10px;height:10px;background:#e8b74a;"></div>
+        <div style="position:absolute;left:546px;top:300px;font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;color:#8f7ad6;">PIP</div>
+        <div style="position:absolute;left:258px;top:88px;width:10px;height:10px;background:#cdbfff;"></div>
+        <div style="position:absolute;left:276px;top:80px;font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;color:#8f7ad6;">SAGE</div>
+        <div style="position:absolute;left:88px;top:146px;width:8px;height:8px;border:2px solid #4b3a7a;"></div>
+        <div style="position:absolute;left:106px;top:138px;font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;color:#4b3a7a;">BO</div>
+        <div style="position:absolute;left:0;right:0;bottom:16px;text-align:center;font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;color:#4b3a7a;">RELAYING <span style="color:#cdbfff;">0x9d11</span> → TEX · QUEUE 3/8</div>
+      </div>
+    </div>
+    <div id="4e" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <div style="font-size:13px;font-weight:600;color:#17181b;background:#a78bff;padding:2px 8px;">4e</div>
+        <div style="font-size:15px;font-weight:600;letter-spacing:0.18em;color:#e8e6e0;">HIGH NOON</div>
+        <div style="font-size:12px;color:#8a8d93;">request countdown — a standoff; the fuse burns down 15 s</div>
+      </div>
+      <div style="width:640px;height:480px;position:relative;overflow:hidden;background:#0d0720;">
+        <div style="position:absolute;left:0;top:0;width:3px;height:3px;background:#241744;animation:omaTwink 4.6s ease-in-out infinite;box-shadow:90px 100px 0 #241744, 320px 70px 0 #241744;"></div>
+        <div style="position:absolute;left:0;top:0;width:3px;height:3px;background:#241744;animation:omaTwink 3.4s ease-in-out infinite 1.6s;box-shadow:540px 90px 0 #4b3a7a, 470px 180px 0 #241744;"></div>
+        <div style="position:absolute;left:26px;top:22px;display:flex;align-items:center;gap:9px;font-family:'Pixelify Sans',monospace;font-size:18px;letter-spacing:0.12em;color:#8f7ad6;"><img src="assets/tex.png" style="width:32px;height:32px;image-rendering:pixelated;"><span>TEX</span></div>
+        <div style="position:absolute;right:26px;top:22px;display:flex;align-items:center;gap:7px;font-family:'Pixelify Sans',monospace;font-size:18px;letter-spacing:0.12em;color:#8f7ad6;"><span style="display:inline-flex;align-items:center;gap:2px;"><span style="display:inline-block;width:26px;height:14px;border:2px solid #8f7ad6;padding:2px;box-sizing:border-box;"><span style="display:block;width:88%;height:100%;background:#8f7ad6;"></span></span><span style="display:inline-block;width:4px;height:6px;background:#8f7ad6;"></span></span><span>88</span><span style="color:#4b3a7a;">·</span><span style="display:inline-block;position:relative;width:16px;height:16px;border:2px solid #8f7ad6;border-radius:50%;box-sizing:border-box;"><span style="position:absolute;left:5px;top:2px;width:2px;height:5px;background:#8f7ad6;"></span><span style="position:absolute;left:5px;top:5px;width:4px;height:2px;background:#8f7ad6;"></span></span><span>14:02</span></div>
+        <div style="position:absolute;left:40px;right:40px;bottom:126px;height:2px;background:#241744;"></div>
+        <img src="assets/tex.png" alt="tex" style="position:absolute;left:76px;bottom:126px;width:128px;height:128px;image-rendering:pixelated;">
+        <div style="position:absolute;left:76px;bottom:266px;width:128px;text-align:center;font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;color:#cdbfff;">TEX</div>
+        <div style="position:absolute;right:76px;bottom:266px;width:128px;text-align:center;font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;color:#cdbfff;">PIP</div>
+        <img src="assets/merle.png" alt="pip" style="position:absolute;right:76px;bottom:126px;width:128px;height:128px;image-rendering:pixelated;transform:scaleX(-1);">
+        <div style="position:absolute;left:40px;right:40px;bottom:64px;height:2px;">
+          <div style="position:absolute;left:0;top:0;width:60%;height:2px;background:linear-gradient(90deg,#4b3a7a,#e8b74a);"></div>
+          <div style="position:absolute;left:60%;right:0;top:0;border-top:2px dashed #241744;"></div>
+          <span style="position:absolute;left:calc(60% - 8px);top:-16px;color:#e8b74a;font-size:16px;animation:omaTwink 0.8s ease-in-out infinite;">✴</span>
+          <span style="position:absolute;left:calc(60% + 14px);top:-38px;font-family:'Pixelify Sans',monospace;font-size:22px;color:#e8b74a;">9s</span>
+        </div>
+        <div style="position:absolute;left:0;right:0;top:148px;display:flex;flex-direction:column;align-items:center;gap:13px;">
+          <div style="font-family:'Alegreya',serif;font-size:26px;font-style:italic;color:#e6dcff;">pip wants to connect.</div>
+          <div style="display:flex;gap:14px;font-family:'Pixelify Sans',monospace;font-size:18px;">
+            <span style="background:#e8b74a;color:#0d0720;padding:7px 18px;">ACCEPT</span>
+            <span style="border:1px solid #4b3a7a;padding:6px 18px;color:#8f7ad6;">DECLINE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="4f" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <div style="font-size:13px;font-weight:600;color:#17181b;background:#a78bff;padding:2px 8px;">4f</div>
+        <div style="font-size:15px;font-weight:600;letter-spacing:0.18em;color:#e8e6e0;">THE RED COLUMN</div>
+        <div style="font-size:12px;color:#8a8d93;">error — the séance anatomy, inverted to rose</div>
+      </div>
+      <div style="width:640px;height:480px;position:relative;overflow:hidden;background:#120612;">
+        <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(255,92,122,0.32), rgba(255,92,122,0.02));clip-path:polygon(43% 0, 57% 0, 78% 100%, 22% 100%);"></div>
+        <div style="position:absolute;left:0;top:0;width:3px;height:3px;background:#2a0f1a;animation:omaTwink 4.4s ease-in-out infinite;box-shadow:80px 120px 0 #2a0f1a, 110px 320px 0 #2a0f1a;"></div>
+        <div style="position:absolute;left:0;top:0;width:3px;height:3px;background:#2a0f1a;animation:omaTwink 3.3s ease-in-out infinite 1.5s;box-shadow:555px 100px 0 #2a0f1a, 575px 300px 0 #2a0f1a;"></div>
+        <div style="position:absolute;left:26px;top:22px;display:flex;align-items:center;gap:9px;font-family:'Pixelify Sans',monospace;font-size:18px;letter-spacing:0.12em;color:#8f7ad6;"><img src="assets/merle.png" style="width:32px;height:32px;image-rendering:pixelated;"><span>MERLE</span></div>
+        <div style="position:absolute;right:26px;top:22px;display:flex;align-items:center;gap:7px;font-family:'Pixelify Sans',monospace;font-size:18px;letter-spacing:0.12em;color:#8f7ad6;"><span style="display:inline-flex;align-items:center;gap:2px;"><span style="display:inline-block;width:26px;height:14px;border:2px solid #8f7ad6;padding:2px;box-sizing:border-box;"><span style="display:block;width:88%;height:100%;background:#8f7ad6;"></span></span><span style="display:inline-block;width:4px;height:6px;background:#8f7ad6;"></span></span><span>88</span><span style="color:#4b3a7a;">·</span><span style="display:inline-block;position:relative;width:16px;height:16px;border:2px solid #8f7ad6;border-radius:50%;box-sizing:border-box;"><span style="position:absolute;left:5px;top:2px;width:2px;height:5px;background:#8f7ad6;"></span><span style="position:absolute;left:5px;top:5px;width:4px;height:2px;background:#8f7ad6;"></span></span><span>14:02</span></div>
+        <div style="position:absolute;left:304px;top:38px;font-family:'Pixelify Sans',monospace;font-size:16px;color:#ff5c7a;animation:omaFall 2.6s linear infinite both;">✕</div>
+        <div style="position:absolute;left:336px;top:170px;width:4px;height:4px;background:#ff5c7a;animation:omaFall 2.6s linear infinite 0.9s both;"></div>
+        <div style="position:absolute;left:292px;top:230px;width:4px;height:4px;background:#c44eff;animation:omaFall 2.6s linear infinite 1.7s both;"></div>
+        <div style="position:absolute;left:0;right:0;top:96px;text-align:center;font-family:'Alegreya',serif;font-size:30px;font-style:italic;color:#e6dcff;">message failed.</div>
+        <div style="position:absolute;left:0;right:0;top:150px;display:flex;justify-content:center;align-items:center;gap:10px;">
+          <span style="display:inline-flex;align-items:center;gap:6px;border:2px solid #ff5c7a;border-radius:6px;padding:5px 12px;color:#ff5c7a;font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;">✕ ERROR 0x7f</span>
+          
+        </div>
+        <div style="position:absolute;left:0;right:0;top:212px;display:flex;justify-content:center;gap:14px;font-family:'Pixelify Sans',monospace;font-size:18px;">
+          <span style="background:#ff5c7a;color:#120612;padding:7px 18px;">RETRY</span>
+          <span style="border:1px solid #4b3a7a;padding:6px 18px;color:#8f7ad6;">DISMISS</span>
+        </div>
+        <img src="assets/merle.png" alt="merle" style="position:absolute;left:50%;bottom:-36px;transform:translateX(-50%);width:256px;height:256px;image-rendering:pixelated;filter:grayscale(0.6) brightness(0.75);">
+      </div>
+    </div>
+  </div>
+  <div id="6a" style="display:flex;flex-direction:column;gap:12px;width:980px;">
+    <div style="display:flex;align-items:baseline;gap:12px;">
+      <div style="font-size:13px;font-weight:600;color:#17181b;background:#a78bff;padding:2px 8px;">6a</div>
+      <div style="font-size:15px;font-weight:600;letter-spacing:0.18em;color:#e8e6e0;">THE LEXICON</div>
+    </div>
+    <div style="background:#0d0720;border:1px solid #241744;">
+      <div style="display:grid;grid-template-columns:170px 1fr;align-items:center;gap:16px;padding:16px 22px;">
+        <div style="font-size:12px;letter-spacing:0.24em;color:#8a8d93;">IDENTITY</div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span style="display:inline-flex;align-items:center;gap:6px;background:#1a1038;border:2px solid #3c2a6e;border-radius:6px;padding:5px 10px 5px 6px;"><img src="assets/merle.png" style="width:32px;height:32px;image-rendering:pixelated;"><span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.1em;color:#cdbfff;">MERLE</span><span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.1em;color:#6b57a8;">c44e</span></span><span style="display:inline-flex;align-items:center;gap:6px;background:#1a1038;border:2px solid #3c2a6e;border-radius:6px;padding:5px 10px 5px 6px;"><img src="assets/tex.png" style="width:32px;height:32px;image-rendering:pixelated;"><span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.1em;color:#cdbfff;">TEX</span><span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.1em;color:#6b57a8;">7f3a</span></span><span style="display:inline-flex;align-items:center;gap:6px;background:#1a1038;border:2px solid #3c2a6e;border-radius:6px;padding:5px 10px;"><span style="font-size:18px;color:#8f7ad6;">ᚱ</span><span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.1em;color:#cdbfff;">PIP</span><span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.1em;color:#6b57a8;">1d9b</span></span><span style="font-family:'Alegreya',serif;font-size:16px;font-style:italic;color:#6b57a8;">portrait when known · rune sigil when not</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:170px 1fr;align-items:center;gap:16px;padding:16px 22px;border-top:1px solid #1a1038;">
+        <div style="font-size:12px;letter-spacing:0.24em;color:#8a8d93;">REQUEST</div>
+        <div style="display:flex;align-items:center;gap:10px;"><span style="display:inline-flex;align-items:center;gap:6px;border:2px solid #e8b74a;border-radius:6px;padding:5px 12px;color:#e8b74a;font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;">◔ REQUEST</span><span style="font-family:'Alegreya',serif;font-size:16px;font-style:italic;color:#6b57a8;">requests are always gold</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:170px 1fr;align-items:center;gap:16px;padding:16px 22px;border-top:1px solid #1a1038;">
+        <div style="font-size:12px;letter-spacing:0.24em;color:#8a8d93;">ERROR</div>
+        <div style="display:flex;align-items:center;gap:10px;"><span style="display:inline-flex;align-items:center;gap:6px;border:2px solid #ff5c7a;border-radius:6px;padding:5px 12px;color:#ff5c7a;font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;">✕ ERROR 0x7f</span><span style="font-family:'Alegreya',serif;font-size:16px;font-style:italic;color:#6b57a8;">errors are always rose</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:170px 1fr;align-items:center;gap:16px;padding:16px 22px;border-top:1px solid #1a1038;">
+        <div style="font-size:12px;letter-spacing:0.24em;color:#8a8d93;">MESSAGE · SYSTEM</div>
+        <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;"><span style="font-family:'Alegreya',serif;font-size:24px;font-style:italic;color:#e6dcff;">messages use the serif italic</span><span style="font-family:'Pixelify Sans',monospace;font-size:16px;letter-spacing:0.12em;color:#4b3a7a;">SYSTEM TEXT IN PIXEL CAPS</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;stars&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;Effects&quot;}}">
+class Component extends DCLogic {
+  renderVals() {
+    return { stars: this.props.stars ?? true };
+  }
+}
+</script>
+</body>
+</html>

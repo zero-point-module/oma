@@ -1,0 +1,72 @@
+{
+  "title": "Choose Oma’s mobile structure",
+  "question": "All three preserve Oma’s exact pixel characters and semantic colors. Choose the composition that should carry the hackathon mobile handoff.",
+  "options": [
+    {
+      "id": "scene-deck",
+      "label": "Seven-Scene Deck",
+      "kicker": "THE ROLL",
+      "lineage": "Oma’s seven canonical states as full-screen mobile scenes",
+      "thesis": "Each live Oma state owns the phone for one clear, theatrical moment.",
+      "palette": ["#0d0720", "#e6dcff", "#8f7ad6", "#e8b74a", "#ff5c7a"],
+      "materials": ["deep-night field", "crisp unchanged pixel sprites", "lavender light and constellation hairlines"],
+      "viewport": "A compact identity bar sits above one large character scene; the active message or request floats near the character, with a quiet action dock at the bottom.",
+      "risk": "The scene-first model can hide history unless the dock and transitions stay explicit.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 20,
+        "regions": [
+          {"label": "identity + state", "x": 0, "y": 0, "w": 12, "h": 2},
+          {"label": "live character scene", "x": 0, "y": 2, "w": 12, "h": 11, "accent": true},
+          {"label": "message / request", "x": 1, "y": 12, "w": 10, "h": 4},
+          {"label": "action dock", "x": 0, "y": 17, "w": 12, "h": 3}
+        ]
+      }
+    },
+    {
+      "id": "pocket-observatory",
+      "label": "Pocket Observatory",
+      "lineage": "The Constellation expanded into the mobile home",
+      "thesis": "The user’s character lives inside a calm peer sky that makes nearby activity visible and touchable.",
+      "palette": ["#080414", "#cdbfff", "#8f7ad6", "#e8b74a", "#ff5c7a"],
+      "materials": ["star-chart depth", "crisp unchanged pixel sprites", "gold relay paths and soft violet orbits"],
+      "viewport": "The peer constellation fills the upper phone, the user’s character anchors the lower center, and a selected peer rises into a focused interaction tray.",
+      "risk": "Routes and node labels can feel technical if the character relationship stops leading.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 20,
+        "regions": [
+          {"label": "identity + activity", "x": 0, "y": 0, "w": 12, "h": 2},
+          {"label": "peer sky", "x": 0, "y": 2, "w": 12, "h": 10, "accent": true},
+          {"label": "my character", "x": 4, "y": 8, "w": 4, "h": 5},
+          {"label": "selected peer tray", "x": 1, "y": 13, "w": 10, "h": 4},
+          {"label": "home · history · settings", "x": 0, "y": 17, "w": 12, "h": 3}
+        ]
+      }
+    },
+    {
+      "id": "signal-chronicle",
+      "label": "Signal Chronicle",
+      "lineage": "Oma activity arranged as a readable character journey",
+      "thesis": "Messages, voice moments, requests, and transfers become one calm visual history instead of a technical event log.",
+      "palette": ["#0d0720", "#e6dcff", "#8f7ad6", "#e8b74a", "#ff5c7a"],
+      "materials": ["night-sky timeline", "crisp unchanged pixel sprites", "soft message fields and restrained state glyphs"],
+      "viewport": "A vertical activity thread moves behind large character moments; the current event expands in place and the next action remains within thumb reach.",
+      "risk": "A history-led home can make the character feel like an avatar beside a feed instead of the product’s living center.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 20,
+        "regions": [
+          {"label": "my character", "x": 0, "y": 0, "w": 12, "h": 3},
+          {"label": "signal chronicle", "x": 1, "y": 3, "w": 10, "h": 10, "accent": true},
+          {"label": "expanded live moment", "x": 2, "y": 6, "w": 8, "h": 5},
+          {"label": "voice / message action", "x": 1, "y": 14, "w": 10, "h": 3},
+          {"label": "home · peers · settings", "x": 0, "y": 17, "w": 12, "h": 3}
+        ]
+      }
+    }
+  ],
+  "reroll": true,
+  "buildPath": {"value": "code", "toggle": false},
+  "steer": true
+}
