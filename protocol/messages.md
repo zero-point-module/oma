@@ -1,6 +1,6 @@
 # Oma Protocol Messages
 
-The normative contract is `../wire-contract.md`.
+The normative contract is `../docs/wire-contract.md`.
 
 Both owners must implement protocol version `1` exactly.
 
