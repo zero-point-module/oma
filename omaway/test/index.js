@@ -5,6 +5,7 @@ const pkg = require('../package.json')
 
 require('./update-contract.test')
 require('./host-worker.test')
+require('./ble-link.test')
 
 const root = path.resolve(__dirname, '..')
 

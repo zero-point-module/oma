@@ -6,6 +6,7 @@ import { isWindows } from 'which-runtime'
 import path from 'bare-path'
 import pkg from './package.json'
 import App from './app.js'
+import ble from './lib/ble-link.js'
 
 const appName = pkg.productName || pkg.name
 const isDev = path.basename(Bare.argv[0]) === (isWindows ? 'bare.exe' : 'bare')
@@ -37,10 +38,17 @@ const app = new App({
   updates,
   version: pkg.version,
   upgrade: pkg.upgrade,
-  name: isWindows ? appName + '.exe' : appName
+  name: isWindows ? appName + '.exe' : appName,
+  createBleLink: ble.supportsAppleBluetooth(os.platform())
+    ? (options) => new ble.BleLink(options)
+    : null
 })
 
 app.on('message', (message) => console.log(message))
+app.on('ble-state', (state) =>
+  console.log('[ble]', state.state, state.omaId || state.bluetoothState || '')
+)
+app.on('ble-event', (data) => console.log('[ble] event bytes:', data.byteLength))
 app.on('updating', () => console.log('[updater] getting new update'))
 app.on('updating-delta', (delta) => console.log('[updater]', delta))
 app.on('updated', () => console.log('[updater] update complete... applying'))
