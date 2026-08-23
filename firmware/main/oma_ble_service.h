@@ -13,7 +13,11 @@ oma_gatt_result_t oma_ble_service_update_status(
     const uint8_t status[OMA_GATT_STATUS_BYTES]
 );
 oma_gatt_result_t oma_ble_service_pop_command(oma_gatt_frame_slot_t *frame);
-oma_gatt_result_t oma_ble_service_queue_event(const uint8_t *frame, size_t frame_length);
+oma_gatt_result_t oma_ble_service_queue_event(
+    uint32_t connection_generation,
+    const uint8_t *frame,
+    size_t frame_length
+);
 bool oma_ble_service_is_connected(void);
 
 #endif

@@ -87,12 +87,6 @@ static esp_err_t load_or_create_oma_state(oma_persisted_state_t *state)
     size_t slot_b_length;
     esp_err_t result = nvs_flash_init();
 
-    if (result == ESP_ERR_NVS_NO_FREE_PAGES || result == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        result = nvs_flash_erase();
-        if (result == ESP_OK) {
-            result = nvs_flash_init();
-        }
-    }
     if (result != ESP_OK) {
         return result;
     }
@@ -147,7 +141,10 @@ static void make_response_message_id(uint8_t message_id[OMA_MESSAGE_ID_BYTES])
     esp_fill_random(message_id, OMA_MESSAGE_ID_BYTES);
 }
 
-static void publish_effects(const oma_core_effects_t *effects)
+static void publish_effects(
+    const oma_core_effects_t *effects,
+    uint32_t connection_generation
+)
 {
     uint8_t wire[OMA_FRAME_MAX_BYTES];
     uint8_t index;
@@ -156,7 +153,7 @@ static void publish_effects(const oma_core_effects_t *effects)
         size_t wire_length = 0U;
         if (oma_protocol_encode(
                 &effects->frames[index], wire, sizeof(wire), &wire_length) != OMA_PROTOCOL_OK ||
-            oma_ble_service_queue_event(wire, wire_length) != OMA_GATT_OK) {
+            oma_ble_service_queue_event(connection_generation, wire, wire_length) != OMA_GATT_OK) {
             ESP_LOGW(TAG, "cannot queue protocol response");
         }
     }
@@ -202,7 +199,7 @@ static void process_ble_commands(void)
                 persist_core_state() != ESP_OK) {
                 ESP_LOGE(TAG, "cannot persist Oma state");
             }
-            publish_effects(&effects);
+            publish_effects(&effects, slot.connection_generation);
             update_ble_status();
         } else {
             ESP_LOGW(TAG, "command rejected by core: %d", result);

@@ -16,6 +16,12 @@ static oma_gatt_write_outcome_t write_outcome(
     return outcome;
 }
 
+static uint32_t next_connection_generation(uint32_t current)
+{
+    const uint32_t next = current + 1U;
+    return next == 0U ? 1U : next;
+}
+
 void oma_gatt_controller_init(oma_gatt_controller_t *controller)
 {
     if (controller != NULL) {
@@ -35,6 +41,8 @@ oma_gatt_result_t oma_gatt_on_connect(oma_gatt_controller_t *controller, uint16_
         return controller->conn_handle == conn_handle ? OMA_GATT_OK : OMA_GATT_WRONG_CONNECTION;
     }
     controller->conn_handle = conn_handle;
+    controller->connection_generation =
+        next_connection_generation(controller->connection_generation);
     controller->tx_transfer_id = 1U;
     return OMA_GATT_OK;
 }
@@ -46,6 +54,7 @@ oma_gatt_disconnect_report_t oma_gatt_on_disconnect(
 {
     oma_gatt_disconnect_report_t report = {0};
     uint8_t saved_status[OMA_GATT_STATUS_BYTES];
+    uint32_t saved_connection_generation;
 
     if (controller == NULL || controller->conn_handle != conn_handle) {
         return report;
@@ -56,8 +65,10 @@ oma_gatt_disconnect_report_t oma_gatt_on_disconnect(
     report.partial_receive_dropped = controller->inbound_reassembler.active;
     report.active_notification_dropped = controller->notify_in_flight;
     memcpy(saved_status, controller->status, sizeof(saved_status));
+    saved_connection_generation = controller->connection_generation;
     oma_gatt_controller_init(controller);
     memcpy(controller->status, saved_status, sizeof(saved_status));
+    controller->connection_generation = saved_connection_generation;
     return report;
 }
 
@@ -153,9 +164,11 @@ oma_gatt_write_outcome_t oma_gatt_command_write(
     }
 
     tail = (uint8_t)((controller->inbound_head + controller->inbound_count) % OMA_GATT_QUEUE_CAPACITY);
+    controller->inbound[tail].connection_generation = controller->connection_generation;
     controller->inbound[tail].length = (uint16_t)frame_length;
     memcpy(controller->inbound[tail].bytes, controller->command_frame, frame_length);
     ++controller->inbound_count;
+    (void)oma_ble_reassembler_accept_frame(&controller->inbound_reassembler);
     return write_outcome(OMA_GATT_COMMAND_QUEUED, fragment_status, protocol_status);
 }
 
@@ -198,11 +211,32 @@ oma_gatt_result_t oma_gatt_queue_event(
     size_t frame_length
 )
 {
+    return controller == NULL ? OMA_GATT_REJECTED :
+        oma_gatt_queue_event_for_generation(
+            controller, controller->connection_generation, frame, frame_length);
+}
+
+oma_gatt_result_t oma_gatt_queue_event_for_generation(
+    oma_gatt_controller_t *controller,
+    uint32_t connection_generation,
+    const uint8_t *frame,
+    size_t frame_length
+)
+{
     oma_frame_t decoded;
     uint8_t tail;
 
-    if (controller == NULL ||
-        oma_protocol_decode(frame, frame_length, &decoded) != OMA_PROTOCOL_OK) {
+    if (controller == NULL) {
+        return OMA_GATT_REJECTED;
+    }
+    if (controller->conn_handle == OMA_GATT_CONN_NONE) {
+        return OMA_GATT_NOT_CONNECTED;
+    }
+    if (connection_generation == 0U ||
+        connection_generation != controller->connection_generation) {
+        return OMA_GATT_WRONG_CONNECTION;
+    }
+    if (oma_protocol_decode(frame, frame_length, &decoded) != OMA_PROTOCOL_OK) {
         return OMA_GATT_REJECTED;
     }
     if (controller->outbound_count >= OMA_GATT_QUEUE_CAPACITY) {
@@ -210,6 +244,7 @@ oma_gatt_result_t oma_gatt_queue_event(
     }
 
     tail = (uint8_t)((controller->outbound_head + controller->outbound_count) % OMA_GATT_QUEUE_CAPACITY);
+    controller->outbound[tail].connection_generation = connection_generation;
     controller->outbound[tail].length = (uint16_t)frame_length;
     memcpy(controller->outbound[tail].bytes, frame, frame_length);
     ++controller->outbound_count;
@@ -311,7 +346,7 @@ oma_gatt_result_t oma_gatt_notification_tx_result(
         --controller->outbound_count;
         controller->tx_active = false;
         controller->tx_transfer_id = oma_ble_next_transfer_id(controller->tx_transfer_id);
-        return OMA_GATT_NOTIFY_FAILED;
+        return controller->outbound_count > 0U ? OMA_GATT_MORE : OMA_GATT_NOTIFY_FAILED;
     }
 
     ++controller->tx_fragment_index;

@@ -4,6 +4,8 @@
 
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "host/ble_gap.h"
 #include "host/ble_gatt.h"
 #include "host/ble_hs.h"
@@ -34,6 +36,8 @@ static const ble_uuid128_t oma_status_uuid = BLE_UUID128_INIT(
     0x94, 0x5a, 0xf4, 0xea, 0xd1, 0x10, 0xa5, 0x33);
 
 static oma_gatt_controller_t controller;
+static StaticSemaphore_t controller_mutex_storage;
+static SemaphoreHandle_t controller_mutex;
 static struct ble_npl_callout receive_timeout;
 static struct ble_npl_event send_event;
 static uint8_t own_addr_type;
@@ -44,6 +48,24 @@ static int oma_gap_event(struct ble_gap_event *event, void *argument);
 static void oma_advertise(void);
 static void oma_send_next_notification(void);
 static void oma_schedule_notification(void);
+
+static void oma_controller_lock(void)
+{
+    BaseType_t result;
+
+    configASSERT(controller_mutex != NULL);
+    result = xSemaphoreTake(controller_mutex, portMAX_DELAY);
+    configASSERT(result == pdTRUE);
+    (void)result;
+}
+
+static void oma_controller_unlock(void)
+{
+    const BaseType_t result = xSemaphoreGive(controller_mutex);
+
+    configASSERT(result == pdTRUE);
+    (void)result;
+}
 
 static uint32_t oma_now_ms(void)
 {
@@ -101,14 +123,18 @@ static int oma_command_access(
         return BLE_ATT_ERR_UNLIKELY;
     }
 
+    oma_controller_lock();
     outcome = oma_gatt_command_write(
         &controller, conn_handle, oma_now_ms(), value, value_length);
+    oma_controller_unlock();
     if (outcome.result == OMA_GATT_MORE) {
         result = ble_npl_callout_reset(
             &receive_timeout,
             ble_npl_time_ms_to_ticks32(OMA_BLE_REASSEMBLY_TIMEOUT_MS));
         if (result != 0) {
+            oma_controller_lock();
             oma_ble_reassembler_reset(&controller.inbound_reassembler);
+            oma_controller_unlock();
             return BLE_ATT_ERR_UNLIKELY;
         }
     } else if (outcome.result != OMA_GATT_DUPLICATE) {
@@ -124,7 +150,8 @@ static int oma_status_access(
     void *argument
 )
 {
-    const uint8_t *status;
+    uint8_t status[OMA_GATT_STATUS_BYTES];
+    const uint8_t *status_view;
     uint16_t length;
     oma_gatt_result_t result;
 
@@ -134,7 +161,12 @@ static int oma_status_access(
     if (context->op != BLE_GATT_ACCESS_OP_READ_CHR) {
         return BLE_ATT_ERR_UNLIKELY;
     }
-    result = oma_gatt_read_status(&controller, context->offset, &status, &length);
+    oma_controller_lock();
+    result = oma_gatt_read_status(&controller, context->offset, &status_view, &length);
+    if (result == OMA_GATT_OK) {
+        memcpy(status, status_view, length);
+    }
+    oma_controller_unlock();
     if (result == OMA_GATT_INVALID_OFFSET) {
         return BLE_ATT_ERR_INVALID_OFFSET;
     }
@@ -143,6 +175,20 @@ static int oma_status_access(
     }
     return os_mbuf_append(context->om, status, length) == 0 ?
         0 : BLE_ATT_ERR_INSUFFICIENT_RES;
+}
+
+static int oma_event_access(
+    uint16_t conn_handle,
+    uint16_t attr_handle,
+    struct ble_gatt_access_ctxt *context,
+    void *argument
+)
+{
+    (void)conn_handle;
+    (void)attr_handle;
+    (void)context;
+    (void)argument;
+    return BLE_ATT_ERR_UNLIKELY;
 }
 
 static const struct ble_gatt_svc_def oma_services[] = {
@@ -157,6 +203,7 @@ static const struct ble_gatt_svc_def oma_services[] = {
             },
             {
                 .uuid = &oma_event_uuid.u,
+                .access_cb = oma_event_access,
                 .flags = BLE_GATT_CHR_F_NOTIFY,
                 .val_handle = &event_value_handle,
             },
@@ -173,8 +220,13 @@ static const struct ble_gatt_svc_def oma_services[] = {
 
 static void oma_receive_timeout(struct ble_npl_event *event)
 {
+    oma_gatt_result_t result;
+
     (void)event;
-    if (oma_gatt_poll(&controller, oma_now_ms()) == OMA_GATT_EXPIRED) {
+    oma_controller_lock();
+    result = oma_gatt_poll(&controller, oma_now_ms());
+    oma_controller_unlock();
+    if (result == OMA_GATT_EXPIRED) {
         ESP_LOGW(TAG, "command fragment transfer expired");
     }
 }
@@ -220,23 +272,31 @@ static void oma_send_next_notification(void)
     size_t value_length = 0U;
     struct os_mbuf *buffer;
     oma_gatt_result_t result;
+    uint16_t conn_handle;
     int notify_result;
 
+    oma_controller_lock();
     result = oma_gatt_next_notification(
         &controller, value, sizeof(value), &value_length);
+    conn_handle = controller.conn_handle;
+    oma_controller_unlock();
     if (result != OMA_GATT_OK) {
         return;
     }
     buffer = ble_hs_mbuf_from_flat(value, (uint16_t)value_length);
     if (buffer == NULL) {
-        (void)oma_gatt_notification_tx_result(
-            &controller, controller.conn_handle, false);
+        oma_controller_lock();
+        result = oma_gatt_notification_tx_result(&controller, conn_handle, false);
+        oma_controller_unlock();
         ESP_LOGE(TAG, "cannot allocate notification buffer");
+        if (result == OMA_GATT_MORE) {
+            oma_schedule_notification();
+        }
         return;
     }
 
     notify_result = ble_gatts_notify_custom(
-        controller.conn_handle, event_value_handle, buffer);
+        conn_handle, event_value_handle, buffer);
     if (notify_result != 0) {
         ESP_LOGW(TAG, "notification attempt returned: %d", notify_result);
     }
@@ -263,7 +323,9 @@ static int oma_gap_event(struct ble_gap_event *event, void *argument)
     switch (event->type) {
     case BLE_GAP_EVENT_CONNECT:
         if (event->connect.status == 0) {
+            oma_controller_lock();
             result = oma_gatt_on_connect(&controller, event->connect.conn_handle);
+            oma_controller_unlock();
             if (result != OMA_GATT_OK) {
                 return BLE_HS_EALREADY;
             }
@@ -273,8 +335,10 @@ static int oma_gap_event(struct ble_gap_event *event, void *argument)
         return 0;
     case BLE_GAP_EVENT_DISCONNECT:
         ble_npl_callout_stop(&receive_timeout);
+        oma_controller_lock();
         (void)oma_gatt_on_disconnect(
             &controller, event->disconnect.conn.conn_handle);
+        oma_controller_unlock();
         oma_advertise();
         return 0;
     case BLE_GAP_EVENT_ADV_COMPLETE:
@@ -282,20 +346,24 @@ static int oma_gap_event(struct ble_gap_event *event, void *argument)
         return 0;
     case BLE_GAP_EVENT_SUBSCRIBE:
         if (event->subscribe.attr_handle == event_value_handle) {
+            oma_controller_lock();
             (void)oma_gatt_set_event_subscription(
                 &controller,
                 event->subscribe.conn_handle,
                 event->subscribe.cur_notify != 0U);
+            oma_controller_unlock();
             oma_schedule_notification();
         }
         return 0;
     case BLE_GAP_EVENT_NOTIFY_TX:
         if (event->notify_tx.attr_handle == event_value_handle &&
             event->notify_tx.indication == 0U) {
+            oma_controller_lock();
             result = oma_gatt_notification_tx_result(
                 &controller,
                 event->notify_tx.conn_handle,
                 event->notify_tx.status == 0);
+            oma_controller_unlock();
             if (result == OMA_GATT_MORE || result == OMA_GATT_FRAME_SENT) {
                 oma_schedule_notification();
             }
@@ -338,6 +406,10 @@ esp_err_t oma_ble_service_start(const uint8_t status[OMA_GATT_STATUS_BYTES])
 
     if (started) {
         return ESP_ERR_INVALID_STATE;
+    }
+    controller_mutex = xSemaphoreCreateMutexStatic(&controller_mutex_storage);
+    if (controller_mutex == NULL) {
+        return ESP_ERR_NO_MEM;
     }
     oma_gatt_controller_init(&controller);
     if (oma_gatt_set_status(&controller, status) != OMA_GATT_OK) {
@@ -383,19 +455,36 @@ oma_gatt_result_t oma_ble_service_update_status(
     const uint8_t status[OMA_GATT_STATUS_BYTES]
 )
 {
-    return oma_gatt_set_status(&controller, status);
+    oma_gatt_result_t result;
+
+    oma_controller_lock();
+    result = oma_gatt_set_status(&controller, status);
+    oma_controller_unlock();
+    return result;
 }
 
 oma_gatt_result_t oma_ble_service_pop_command(oma_gatt_frame_slot_t *frame)
 {
-    return oma_gatt_pop_command(&controller, frame);
+    oma_gatt_result_t result;
+
+    oma_controller_lock();
+    result = oma_gatt_pop_command(&controller, frame);
+    oma_controller_unlock();
+    return result;
 }
 
-oma_gatt_result_t oma_ble_service_queue_event(const uint8_t *frame, size_t frame_length)
+oma_gatt_result_t oma_ble_service_queue_event(
+    uint32_t connection_generation,
+    const uint8_t *frame,
+    size_t frame_length
+)
 {
-    const oma_gatt_result_t result =
-        oma_gatt_queue_event(&controller, frame, frame_length);
+    oma_gatt_result_t result;
 
+    oma_controller_lock();
+    result = oma_gatt_queue_event_for_generation(
+        &controller, connection_generation, frame, frame_length);
+    oma_controller_unlock();
     if (result == OMA_GATT_OK) {
         oma_schedule_notification();
     }
@@ -404,5 +493,10 @@ oma_gatt_result_t oma_ble_service_queue_event(const uint8_t *frame, size_t frame
 
 bool oma_ble_service_is_connected(void)
 {
-    return controller.conn_handle != OMA_GATT_CONN_NONE;
+    bool connected;
+
+    oma_controller_lock();
+    connected = controller.conn_handle != OMA_GATT_CONN_NONE;
+    oma_controller_unlock();
+    return connected;
 }

@@ -168,10 +168,29 @@ oma_ble_status_t oma_ble_reassembler_expire(
         return OMA_BLE_INVALID_ARGUMENT;
     }
     if (reassembler->active &&
+        reassembler->next_index < reassembler->fragment_count &&
         (uint32_t)(now_ms - reassembler->last_activity_ms) >= OMA_BLE_REASSEMBLY_TIMEOUT_MS) {
         clear_active(reassembler);
         return OMA_BLE_FRAGMENT_TIMEOUT;
     }
+    return OMA_BLE_OK;
+}
+
+oma_ble_status_t oma_ble_reassembler_accept_frame(oma_ble_reassembler_t *reassembler)
+{
+    if (reassembler == NULL || !reassembler->active ||
+        reassembler->next_index != reassembler->fragment_count) {
+        return OMA_BLE_INVALID_ARGUMENT;
+    }
+
+    memcpy(
+        reassembler->last_completed_fragment,
+        reassembler->last_fragment,
+        reassembler->last_fragment_length
+    );
+    reassembler->last_completed_fragment_length = reassembler->last_fragment_length;
+    reassembler->last_completed_valid = true;
+    clear_active(reassembler);
     return OMA_BLE_OK;
 }
 
@@ -203,6 +222,23 @@ oma_ble_status_t oma_ble_reassembler_push(
     status = parse_fragment(fragment, fragment_length, &parsed);
     if (status != OMA_BLE_OK) {
         return status;
+    }
+
+    if (reassembler->active && reassembler->next_index == reassembler->fragment_count) {
+        if (fragment_length != reassembler->last_fragment_length ||
+            memcmp(fragment, reassembler->last_fragment, fragment_length) != 0) {
+            clear_active(reassembler);
+            if (parsed.index != 0U) {
+                return OMA_BLE_FRAGMENT_ORDER;
+            }
+        } else {
+            if (frame_capacity < reassembler->length) {
+                return OMA_BLE_CAPACITY_EXCEEDED;
+            }
+            memcpy(frame, reassembler->bytes, reassembler->length);
+            *frame_length = reassembler->length;
+            return OMA_BLE_COMPLETE;
+        }
     }
 
     if (!reassembler->active) {
@@ -259,9 +295,5 @@ oma_ble_status_t oma_ble_reassembler_push(
 
     memcpy(frame, reassembler->bytes, reassembler->length);
     *frame_length = reassembler->length;
-    memcpy(reassembler->last_completed_fragment, fragment, fragment_length);
-    reassembler->last_completed_fragment_length = fragment_length;
-    reassembler->last_completed_valid = true;
-    clear_active(reassembler);
     return OMA_BLE_COMPLETE;
 }

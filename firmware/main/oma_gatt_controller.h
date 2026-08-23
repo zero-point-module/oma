@@ -32,6 +32,7 @@ typedef enum {
 } oma_gatt_result_t;
 
 typedef struct {
+    uint32_t connection_generation;
     uint16_t length;
     uint8_t bytes[OMA_FRAME_MAX_BYTES];
 } oma_gatt_frame_slot_t;
@@ -51,6 +52,7 @@ typedef struct {
 
 typedef struct {
     uint16_t conn_handle;
+    uint32_t connection_generation;
     bool event_subscribed;
     uint8_t status[OMA_GATT_STATUS_BYTES];
     oma_ble_reassembler_t inbound_reassembler;
@@ -98,6 +100,12 @@ oma_gatt_result_t oma_gatt_pop_command(
 );
 oma_gatt_result_t oma_gatt_queue_event(
     oma_gatt_controller_t *controller,
+    const uint8_t *frame,
+    size_t frame_length
+);
+oma_gatt_result_t oma_gatt_queue_event_for_generation(
+    oma_gatt_controller_t *controller,
+    uint32_t connection_generation,
     const uint8_t *frame,
     size_t frame_length
 );

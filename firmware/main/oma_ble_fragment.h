@@ -69,6 +69,7 @@ oma_ble_status_t oma_ble_reassembler_expire(
     oma_ble_reassembler_t *reassembler,
     uint32_t now_ms
 );
+oma_ble_status_t oma_ble_reassembler_accept_frame(oma_ble_reassembler_t *reassembler);
 oma_ble_status_t oma_ble_reassembler_push(
     oma_ble_reassembler_t *reassembler,
     const uint8_t *fragment,
