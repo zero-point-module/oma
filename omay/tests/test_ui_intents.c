@@ -4,6 +4,7 @@
 
 #include "lvgl.h"
 #include "oma_ui.h"
+#include "internal/oma_ui_internal.h"
 
 static unsigned intent_count;
 static oma_ui_intent_t last_intent;
@@ -23,7 +24,7 @@ static void reset_intents(void)
 
 static lv_obj_t *find_key_hint(lv_obj_t *object, oma_ui_key_t key)
 {
-    const void *marker = (void *)(uintptr_t)((unsigned int)key + 1U);
+    const void *marker = oma_ui_key_marker(key);
     uint32_t index;
 
     if(!lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN) &&
@@ -61,7 +62,7 @@ static int expect_tactile_intent(oma_ui_key_t key,
     oma_ui_handle_key(key, true);
     oma_ui_handle_key(key, false);
     if(lv_obj_get_style_translate_y(hint, LV_PART_MAIN) != 0 ||
-       lv_obj_get_style_shadow_width(hint, LV_PART_MAIN) != 3 ||
+       lv_obj_get_style_shadow_width(hint, LV_PART_MAIN) != 2 ||
        intent_count != 1U || last_intent != expected) {
         fprintf(stderr, "hint release or intent failed: %s\n", hint_text);
         failed = 1;

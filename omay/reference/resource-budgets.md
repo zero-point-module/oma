@@ -23,10 +23,10 @@ The four selected LVGL 9.5.0 bundled font objects were compiled with Apple Clang
 |---|---:|
 | Montserrat 10 | 9,445 |
 | Montserrat 12 | 11,565 |
-| Montserrat 14 | 13,725 |
 | Montserrat 16 | 15,985 |
-| Omay ellipsis, mood, and friends glyphs | 300 |
-| Total | 51,020 |
+| Montserrat 20 | 21,881 |
+| Omay ellipsis, mood, and friends glyphs + two fallback descriptors | 364 |
+| Total | 59,240 |
 
 The total remains under the 65,536-byte font allocation.
 
@@ -41,8 +41,8 @@ This estimate is a planning bound, not generated-asset evidence. It assumes LVGL
 | Six 128×128 dim/error hero variants | 104,448 |
 | Two indexed 320×240 static backgrounds, if ultimately needed | 155,648 |
 | Estimated generated images | 442,112 |
-| Measured fonts plus estimated images | 493,132 |
-| Headroom below 1 MiB | 555,444 |
+| Measured fonts plus estimated images | 501,288 |
+| Headroom below 1 MiB | 547,288 |
 
 The current plan is smaller than this estimate because the initial complete UI can reuse one pose per profile and draw backgrounds with LVGL. Alternate poses and pre-baked backgrounds are optional and evidence-driven.
 

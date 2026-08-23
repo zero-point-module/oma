@@ -50,13 +50,14 @@ OMAY_OBJS := $(OMAY_CORE_OBJS) $(SCREEN_OBJS) $(ASSET_OBJS)
 .PHONY: all quick checks boundary-check boundary-test contract-test intent-test \
 	component-test theme-test state-test router-test lifecycle-test sim-model-test screen-tests \
 	home-peer-test interaction-screen-test results-events-test assets-check \
-	assets-report visual-spec-check golden-check metrics soak reports \
+	assets-report visual-spec-check visual-v2-check golden-check metrics soak reports \
 	python-tests test smoke clean
 
 all: quick $(SIM_BIN)
 
 quick: boundary-check contract-test intent-test component-test theme-test \
-	state-test router-test lifecycle-test sim-model-test assets-check visual-spec-check
+	state-test router-test lifecycle-test sim-model-test assets-check visual-spec-check \
+	visual-v2-check
 
 checks: quick screen-tests golden-check
 
@@ -93,6 +94,9 @@ reports: assets-report metrics golden-check
 
 visual-spec-check:
 	$(PYTHON) $(OMAY_DIR)/tools/verify_visual_spec.py
+
+visual-v2-check:
+	$(PYTHON) $(OMAY_DIR)/tools/render_visual_v2.py --verify
 
 python-tests:
 	$(PYTHON) -m pytest -q $(OMAY_DIR)/tests/test_*.py

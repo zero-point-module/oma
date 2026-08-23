@@ -15,6 +15,21 @@ static int expect_text(const char *actual, const char *expected)
     return 0;
 }
 
+static bool tree_has_text(lv_obj_t *object, const char *text)
+{
+    uint32_t index;
+    if(lv_obj_check_type(object, &lv_label_class) &&
+       strcmp(lv_label_get_text(object), text) == 0) {
+        return true;
+    }
+    for(index = 0U; index < lv_obj_get_child_count(object); ++index) {
+        if(tree_has_text(lv_obj_get_child(object, (int32_t)index), text)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 int main(void)
 {
     const uint8_t first[OMA_UI_OMA_ID_BYTES] = {
@@ -63,7 +78,10 @@ int main(void)
            glyph.box_w == 0U || glyph.box_h == 0U ||
            !lv_font_get_glyph_dsc(&oma_ui_font_id, &glyph, 0xE000U, '7') ||
            !lv_font_get_glyph_dsc(&oma_ui_font_id, &glyph, 0xE001U, '1') ||
-           !lv_font_get_glyph_dsc(&oma_ui_font_id, &glyph, 'A', '1')) {
+           !lv_font_get_glyph_dsc(&oma_ui_font_id, &glyph, 'A', '1') ||
+           !lv_font_get_glyph_dsc(&oma_ui_font_stats, &glyph, 0xE000U, '7') ||
+           !lv_font_get_glyph_dsc(&oma_ui_font_stats, &glyph, '7', '1') ||
+           oma_ui_font_stats.line_height < 16) {
             fprintf(stderr, "ID/stat font lacks custom glyph or Montserrat fallback\n");
             failed = 1;
         }
@@ -100,6 +118,87 @@ int main(void)
             fprintf(stderr, "invalid profile asset lookup succeeded\n");
             failed = 1;
         }
+    }
+
+    {
+        lv_display_t *display;
+        lv_obj_t *root;
+        lv_obj_t *hint;
+        const void *select_marker;
+        const void *cancel_marker;
+
+        lv_init();
+        display = lv_display_create(320, 240);
+        root = lv_obj_create(NULL);
+        select_marker = oma_ui_key_marker(OMA_UI_KEY_SELECT);
+        cancel_marker = oma_ui_key_marker(OMA_UI_KEY_CANCEL);
+        hint = oma_ui_component_create_hint(
+            root, "SELECT / ACCEPT", OMA_UI_COLOR_GOLD_HEX, true,
+            OMA_UI_KEY_SELECT);
+        lv_obj_update_layout(root);
+        if(display == NULL || root == NULL || hint == NULL ||
+           select_marker == NULL || cancel_marker == NULL ||
+           select_marker == cancel_marker ||
+           lv_obj_get_user_data(hint) != select_marker ||
+           lv_obj_get_width(hint) != 120 || lv_obj_get_height(hint) != 26 ||
+           !tree_has_text(hint, "SELECT") || !tree_has_text(hint, "ACCEPT") ||
+           tree_has_text(hint, "SELECT / ACCEPT")) {
+            fprintf(stderr, "Night Signal physical key legend contract failed\n");
+            failed = 1;
+        }
+        oma_ui_component_set_hint_available(hint, false, "ACCEPT");
+        if(lv_obj_has_flag(hint, LV_OBJ_FLAG_HIDDEN) ||
+           !tree_has_text(hint, "SELECT") || !tree_has_text(hint, "OFFLINE")) {
+            fprintf(stderr, "disabled key legend was not stable/fail-closed\n");
+            failed = 1;
+        }
+        oma_ui_component_set_hint_available(hint, true, "ACCEPT");
+        if(!tree_has_text(hint, "SELECT") || !tree_has_text(hint, "ACCEPT")) {
+            fprintf(stderr, "enabled key legend did not restore action\n");
+            failed = 1;
+        }
+        {
+            oma_ui_sigil_t sigil = {0};
+            oma_ui_weather_t weather = {0};
+            lv_point_precise_t saved[5];
+            const uint32_t before = lv_obj_get_child_count(root);
+            if(!oma_ui_sigil_create(root, &sigil, 10, 10,
+                                    OMA_UI_COLOR_GOLD_HEX) ||
+               lv_obj_get_child_count(root) != before + 6U) {
+                fprintf(stderr, "Signal Sigil object contract failed\n");
+                failed = 1;
+            }
+            oma_ui_sigil_update(&sigil, first);
+            memcpy(saved, sigil.points, sizeof(saved));
+            oma_ui_sigil_update(&sigil, first);
+            if(memcmp(saved, sigil.points, sizeof(saved)) != 0) {
+                fprintf(stderr, "Signal Sigil is not deterministic\n");
+                failed = 1;
+            }
+            oma_ui_sigil_update(&sigil, distinct);
+            if(memcmp(saved, sigil.points, sizeof(saved)) == 0) {
+                fprintf(stderr, "Signal Sigil ignores identity changes\n");
+                failed = 1;
+            }
+            if(!oma_ui_weather_create(root, &weather, 30, 60) ||
+               lv_obj_get_child_count(root) != before + 10U) {
+                fprintf(stderr, "Mood Weather object contract failed\n");
+                failed = 1;
+            }
+            oma_ui_weather_update(&weather, 72U, 61U);
+            lv_obj_update_layout(root);
+            if(lv_obj_get_width(weather.halo) != 64 ||
+               lv_obj_get_height(weather.halo) != 64 ||
+               lv_obj_has_flag(weather.rays[0], LV_OBJ_FLAG_HIDDEN) ||
+               lv_obj_has_flag(weather.rays[1], LV_OBJ_FLAG_HIDDEN) ||
+               !lv_obj_has_flag(weather.rays[2], LV_OBJ_FLAG_HIDDEN)) {
+                fprintf(stderr, "Mood Weather bounded state is incorrect\n");
+                failed = 1;
+            }
+        }
+        lv_obj_delete(root);
+        lv_display_delete(display);
+        lv_deinit();
     }
 
     return failed == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

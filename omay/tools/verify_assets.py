@@ -18,9 +18,9 @@ COMBINED_CEILING = 1_048_576
 FONT_ENTRIES = (
     ("lv_font_montserrat_10", 9_445),
     ("lv_font_montserrat_12", 11_565),
-    ("lv_font_montserrat_14", 13_725),
     ("lv_font_montserrat_16", 15_985),
-    ("oma_ui_font_custom_glyphs", 300),
+    ("lv_font_montserrat_20", 21_881),
+    ("oma_ui_font_custom_glyphs", 364),
 )
 FONT_TOTAL = sum(size for _, size in FONT_ENTRIES)
 PILLOW_VERSION = "11.3.0"

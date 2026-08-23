@@ -102,16 +102,18 @@ static void test_results(void)
         return;
     }
     expect_text("GREET ACCEPTED");
-    expect_text("MOOD +5 / FRIEND +1");
+    expect_text("MOOD +5\nFRIEND +1");
     expect_text("0102…0F10");
-    expect_text("CANCEL / DISMISS");
+    expect_text("CANCEL");
+    expect_text("Dismiss");
+    expect_no_text("CANCEL / DISMISS");
     count = lv_obj_get_child_count(root);
 
     model.scene = OMA_UI_RESULT_REJECTED;
     oma_screen_result_update(&model);
     expect_stable_count(count, "result");
     expect_text("GREET REJECTED");
-    expect_text("NO STATE CHANGE");
+    expect_text("NO STATE\nCHANGE");
 
     model.scene = OMA_UI_RESULT_OTHER;
     model.other_result = OMA_UI_RESULT_TIMEOUT;
@@ -146,7 +148,8 @@ static void test_world_event(void)
         return;
     }
     expect_text("WORLD MOOD BOOST");
-    expect_text("MOOD +10");
+    expect_text("+10");
+    expect_text("MOOD");
     expect_text("UNKNOWN");
     if(tree_has_image_source(
            root,
@@ -154,7 +157,9 @@ static void test_world_event(void)
         fprintf(stderr, "unknown world profile used false fallback art\n");
         failed = 1;
     }
-    expect_text("CANCEL / DISMISS");
+    expect_text("CANCEL");
+    expect_text("Dismiss");
+    expect_no_text("CANCEL / DISMISS");
     expect_no_text("MIC");
     expect_no_text("AUDIO");
     count = lv_obj_get_child_count(root);
@@ -211,7 +216,9 @@ static void test_errors(void)
         (void)snprintf(numeric, sizeof(numeric), "0x%04X", code);
         expect_text(labels[code - 1U]);
         expect_text(numeric);
-        expect_text("CANCEL / DISMISS");
+        expect_text("CANCEL");
+        expect_text("Dismiss");
+        expect_no_text("CANCEL / DISMISS");
         expect_no_text("RETRY");
         expect_stable_count(count, "error");
     }
