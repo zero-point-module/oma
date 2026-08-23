@@ -3,13 +3,15 @@ const { spawnSync } = require('bare-subprocess')
 const { test } = require('brittle')
 const pkg = require('../package.json')
 
+require('./update-contract.test')
+
 const root = path.resolve(__dirname, '..')
 
 test('omaway --version', (t) => {
   const result = spawnSync(Bare.argv[0], [path.join(root, 'bin.mjs'), '--version'], { cwd: root })
 
   t.is(result.status, 0, result.stderr.toString())
-  t.is(result.stdout.toString(), 'omaway v0.1.0\n')
+  t.is(result.stdout.toString(), `omaway v${pkg.version}\n`)
 })
 
 test('Omaway commands use the Omaway executable name', (t) => {

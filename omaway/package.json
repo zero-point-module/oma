@@ -1,11 +1,11 @@
 {
   "name": "omaway",
   "productName": "omaway",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Standalone Pear CLI gateway for Oma.",
   "private": true,
   "bin": "bin.mjs",
-  "upgrade": "pear://<YOUR_KEY_HERE>",
+  "upgrade": "pear://5d1ap958is1ga9fgyokezdjgh153qn8fef1cizgykpxhgepqzphy",
   "scripts": {
     "format": "prettier . --write",
     "test": "node ./node_modules/bare-runtime/bin/bare ./node_modules/brittle/bin/bare.js test/index.js",
@@ -45,11 +45,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/holepunchto/hello-pear-bare.git"
+    "url": "https://github.com/zero-point-module/oma"
   },
-  "author": "Holepunch Inc",
+  "author": "zero-point-module",
   "license": "Apache-2.0",
   "bugs": {
-    "url": "https://github.com/holepunchto/hello-pear-bare/issues"
+    "url": "https://github.com/zero-point-module/oma/issues"
   }
 }
