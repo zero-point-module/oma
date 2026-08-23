@@ -72,23 +72,48 @@ static bool tree_has_text(const lv_obj_t *object, const char *needle)
     return false;
 }
 
-static bool tree_has_image_source(lv_obj_t *object, const void *source)
+static bool tree_has_exact_text(const lv_obj_t *object, const char *expected)
 {
     uint32_t index;
 
     if(lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN)) {
         return false;
     }
-    if(lv_obj_check_type(object, &lv_image_class) &&
-       lv_image_get_src(object) == source) {
+    if(lv_obj_check_type(object, &lv_label_class) &&
+       strcmp(lv_label_get_text(object), expected) == 0) {
         return true;
     }
     for(index = 0U; index < lv_obj_get_child_count(object); ++index) {
-        if(tree_has_image_source(lv_obj_get_child(object, (int32_t)index), source)) {
+        if(tree_has_exact_text(lv_obj_get_child(object, (int32_t)index), expected)) {
             return true;
         }
     }
     return false;
+}
+
+static lv_obj_t *tree_find_image_source(lv_obj_t *object, const void *source)
+{
+    uint32_t index;
+    if(lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN)) {
+        return NULL;
+    }
+    if(lv_obj_check_type(object, &lv_image_class) &&
+       lv_image_get_src(object) == source) {
+        return object;
+    }
+    for(index = 0U; index < lv_obj_get_child_count(object); ++index) {
+        lv_obj_t *match = tree_find_image_source(
+            lv_obj_get_child(object, (int32_t)index), source);
+        if(match != NULL) {
+            return match;
+        }
+    }
+    return NULL;
+}
+
+static bool tree_has_image_source(lv_obj_t *object, const void *source)
+{
+    return tree_find_image_source(object, source) != NULL;
 }
 
 static void fill_id(uint8_t id[OMA_UI_OMA_ID_BYTES], uint8_t first)
@@ -103,7 +128,6 @@ static int test_home(void)
 {
     lv_obj_t *root = make_root();
     oma_ui_model_t model = {0};
-    char expected_stats[64];
     size_t entered_count;
 
     if(root == NULL) {
@@ -117,23 +141,21 @@ static int test_home(void)
     model.friend_count = 65535U;
     model.battery_valid = true;
     model.battery_percent = 64U;
-    (void)snprintf(expected_stats,
-                   sizeof(expected_stats),
-                   OMA_UI_SYMBOL_MOOD " %u   " LV_SYMBOL_CHARGE " %u\n"
-                   OMA_UI_SYMBOL_FRIENDS " %u",
-                   (unsigned)model.mood,
-                   (unsigned)model.energy,
-                   (unsigned)model.friend_count);
 
     if(!oma_screen_home_enter(root, &model)) {
         fprintf(stderr, "home enter failed\n");
         return 1;
     }
     entered_count = object_count(root);
-    if(entered_count > 18U || !tree_has_text(root, "DISCONNECTED") ||
+    if(entered_count > 30U || !tree_has_exact_text(root, "NIGHT SIGNAL") ||
+       !tree_has_exact_text(root, "Omay") ||
+       !tree_has_exact_text(root, "OFFLINE") ||
        !tree_has_text(root, "A0A1…AEAF") ||
-       !tree_has_text(root, expected_stats) ||
-       !tree_has_text(root, "BATTERY 64") || tree_has_text(root, "SELECT") ||
+       !tree_has_text(root, "37\nMOOD") ||
+       !tree_has_text(root, "82\nENERGY") ||
+       !tree_has_text(root, "65535\nFRIENDS") ||
+       !tree_has_exact_text(root, "Omaway offline") ||
+       tree_has_exact_text(root, "SELECT") || tree_has_text(root, "BATTERY") ||
        !tree_has_image_source(root,
                               oma_ui_asset_for_profile(OMA_UI_PROFILE_BUNNY,
                                                        128U))) {
@@ -149,9 +171,10 @@ static int test_home(void)
     model.peers[0].presence = OMA_UI_PRESENCE_OFFLINE;
     model.peers[1].presence = OMA_UI_PRESENCE_BUSY;
     oma_screen_home_update(&model);
-    if(object_count(root) != entered_count || !tree_has_text(root, "CONNECTED") ||
-       !tree_has_text(root, "UNKNOWN") || !tree_has_text(root, "SELECT") ||
-       tree_has_text(root, "BATTERY") ||
+    if(object_count(root) != entered_count || !tree_has_exact_text(root, "LINKED") ||
+       !tree_has_text(root, "UNKNOWN") || !tree_has_exact_text(root, "SELECT") ||
+       !tree_has_exact_text(root, "Peers") ||
+       !tree_has_exact_text(root, "your signal") || tree_has_text(root, "BATTERY") ||
        tree_has_image_source(root,
                              oma_ui_asset_for_profile(OMA_UI_PROFILE_BUNNY,
                                                       128U))) {
@@ -160,7 +183,7 @@ static int test_home(void)
     }
     model.peers[1].presence = OMA_UI_PRESENCE_OFFLINE;
     oma_screen_home_update(&model);
-    if(tree_has_text(root, "SELECT") || object_count(root) != entered_count) {
+    if(tree_has_exact_text(root, "SELECT") || object_count(root) != entered_count) {
         fprintf(stderr, "home unavailable peer hint incorrect\n");
         return 1;
     }
@@ -180,6 +203,7 @@ static int test_peer_select(void)
         return 1;
     }
     model.scene = OMA_UI_PEER_SELECT;
+    model.omaway_connected = true;
     model.peer_count = OMA_UI_MAX_PEERS;
     model.selected_peer = 1U;
     for(index = 0U; index < OMA_UI_MAX_PEERS; ++index) {
@@ -202,11 +226,19 @@ static int test_peer_select(void)
         return 1;
     }
     entered_count = object_count(root);
-    if(entered_count > 80U || !tree_has_text(root, "CHOOSE A PEER") ||
-       !tree_has_text(root, "SELECT") || !tree_has_text(root, "CANCEL") ||
+    if(entered_count > 45U || !tree_has_exact_text(root, "NIGHT SIGNAL") ||
+       !tree_has_exact_text(root, "Tune a signal") ||
+       !tree_has_exact_text(root, "2 / 8") ||
+       !tree_has_exact_text(root, "SELECT") ||
+       !tree_has_exact_text(root, "Greet") ||
+       !tree_has_exact_text(root, "CANCEL") ||
+       !tree_has_exact_text(root, "Back") ||
        !tree_has_text(root, "A1B2") || !tree_has_text(root, "C3D4") ||
        !tree_has_text(root, "UNKNOWN") || !tree_has_text(root, "OFFLINE") ||
-       !tree_has_text(root, "ONLINE") || !tree_has_text(root, "BUSY")) {
+       !tree_has_text(root, "ONLINE") || !tree_has_text(root, "BUSY") ||
+       !tree_has_exact_text(root, "▲ UP  DOWN ▼") ||
+       !tree_has_image_source(root,
+                              oma_ui_asset_for_profile(OMA_UI_PROFILE_SAPO, 64U))) {
         fprintf(stderr, "peer selector content incorrect\n");
         return 1;
     }
@@ -216,6 +248,7 @@ static int test_peer_select(void)
     model.peers[0].presence = OMA_UI_PRESENCE_ONLINE;
     oma_screen_peer_select_update(&model);
     if(object_count(root) != entered_count ||
+       !tree_has_exact_text(root, "1 / 1") ||
        !tree_has_text(root, "A1B2…C3D4") ||
        tree_has_text(root, "1112…1F20")) {
         fprintf(stderr, "peer update rebuilt or collision state stale\n");
@@ -223,8 +256,17 @@ static int test_peer_select(void)
     }
     model.peers[0].presence = OMA_UI_PRESENCE_OFFLINE;
     oma_screen_peer_select_update(&model);
-    if(tree_has_text(root, "SELECT")) {
-        fprintf(stderr, "offline selected peer still offers greet\n");
+    if(!tree_has_exact_text(root, "SELECT") ||
+       !tree_has_exact_text(root, "OFFLINE")) {
+        fprintf(stderr, "offline selected peer control is not disabled\n");
+        return 1;
+    }
+    model.peers[0].presence = OMA_UI_PRESENCE_ONLINE;
+    model.omaway_connected = false;
+    oma_screen_peer_select_update(&model);
+    if(!tree_has_exact_text(root, "OFFLINE") ||
+       tree_has_exact_text(root, "Greet")) {
+        fprintf(stderr, "disconnected selector advertises greet\n");
         return 1;
     }
     oma_screen_peer_select_leave();

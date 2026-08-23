@@ -22,6 +22,15 @@ int main(void)
     root = lv_obj_create(NULL);
     oma_ui_theme_apply_root(root, false);
 
+    if(OMA_UI_SPACE_MICRO != 4 || OMA_UI_SPACE_BASE != 8 ||
+       OMA_UI_SAFE_INSET != 8 || OMA_UI_STAGE_TOP != 30 ||
+       OMA_UI_STAGE_BOTTOM != 207 || OMA_UI_KEY_ZONE_TOP != 209 ||
+       OMA_UI_KEY_ZONE_BOTTOM != 236 ||
+       OMA_UI_FONT_DISPLAY != &lv_font_montserrat_20) {
+        fprintf(stderr, "Night Signal geometry or display font token mismatch\n");
+        failed = 1;
+    }
+
     if(!color_equals(lv_obj_get_style_bg_color(root, 0),
                      OMA_UI_COLOR_VOID_HEX)) {
         fprintf(stderr, "root background token mismatch\n");

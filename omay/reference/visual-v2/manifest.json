@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "direction": "Night Signal",
+  "authority": "visual concept set; not production pixels",
+  "scenes": [
+    {
+      "scene": "home-disconnected",
+      "screen": "screens/home-disconnected.png",
+      "dimensions": "dimensions/home-disconnected.png",
+      "rubric_target": 10
+    },
+    {
+      "scene": "home-connected",
+      "screen": "screens/home-connected.png",
+      "dimensions": "dimensions/home-connected.png",
+      "rubric_target": 10
+    },
+    {
+      "scene": "peer-select",
+      "screen": "screens/peer-select.png",
+      "dimensions": "dimensions/peer-select.png",
+      "rubric_target": 10
+    },
+    {
+      "scene": "outgoing-pending",
+      "screen": "screens/outgoing-pending.png",
+      "dimensions": "dimensions/outgoing-pending.png",
+      "rubric_target": 10
+    },
+    {
+      "scene": "incoming-greet",
+      "screen": "screens/incoming-greet.png",
+      "dimensions": "dimensions/incoming-greet.png",
+      "rubric_target": 10
+    },
+    {
+      "scene": "result-accepted",
+      "screen": "screens/result-accepted.png",
+      "dimensions": "dimensions/result-accepted.png",
+      "rubric_target": 10
+    },
+    {
+      "scene": "result-rejected",
+      "screen": "screens/result-rejected.png",
+      "dimensions": "dimensions/result-rejected.png",
+      "rubric_target": 10
+    },
+    {
+      "scene": "result-other",
+      "screen": "screens/result-other.png",
+      "dimensions": "dimensions/result-other.png",
+      "rubric_target": 10
+    },
+    {
+      "scene": "world-mood-boost",
+      "screen": "screens/world-mood-boost.png",
+      "dimensions": "dimensions/world-mood-boost.png",
+      "rubric_target": 10
+    },
+    {
+      "scene": "protocol-error",
+      "screen": "screens/protocol-error.png",
+      "dimensions": "dimensions/protocol-error.png",
+      "rubric_target": 10
+    }
+  ]
+}

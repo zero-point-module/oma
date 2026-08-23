@@ -222,8 +222,15 @@ oma_state_store_status_t oma_state_store_select(
         return OMA_STATE_STORE_INVALID_ARGUMENT;
     }
     if (result_a != OMA_STATE_STORE_OK && result_b != OMA_STATE_STORE_OK) {
-        return result_a == OMA_STATE_STORE_NOT_FOUND && result_b == OMA_STATE_STORE_NOT_FOUND ?
-            OMA_STATE_STORE_NOT_FOUND : OMA_STATE_STORE_CORRUPT;
+        if (result_a == OMA_STATE_STORE_NOT_FOUND &&
+            result_b == OMA_STATE_STORE_NOT_FOUND) {
+            return OMA_STATE_STORE_NOT_FOUND;
+        }
+        if (result_a == OMA_STATE_STORE_UNSUPPORTED ||
+            result_b == OMA_STATE_STORE_UNSUPPORTED) {
+            return OMA_STATE_STORE_UNSUPPORTED;
+        }
+        return OMA_STATE_STORE_CORRUPT;
     }
     if (result_b == OMA_STATE_STORE_OK &&
         (result_a != OMA_STATE_STORE_OK || (int32_t)(generation_b - generation_a) > 0)) {

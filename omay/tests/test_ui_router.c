@@ -85,11 +85,11 @@ int main(void)
         oma_ui_scene_t scene;
         const char *text;
     } cases[] = {
-        {OMA_UI_HOME_DISCONNECTED, "DISCONNECTED"},
-        {OMA_UI_HOME_CONNECTED, "CONNECTED"},
-        {OMA_UI_PEER_SELECT, "CHOOSE A PEER"},
-        {OMA_UI_OUTGOING_PENDING, "GREET SENT"},
-        {OMA_UI_INCOMING_GREET, "INCOMING GREET"},
+        {OMA_UI_HOME_DISCONNECTED, "OFFLINE"},
+        {OMA_UI_HOME_CONNECTED, "LINKED"},
+        {OMA_UI_PEER_SELECT, "Tune a signal"},
+        {OMA_UI_OUTGOING_PENDING, "Greet sent"},
+        {OMA_UI_INCOMING_GREET, "Incoming greet"},
         {OMA_UI_RESULT_ACCEPTED, "GREET ACCEPTED"},
         {OMA_UI_RESULT_REJECTED, "GREET REJECTED"},
         {OMA_UI_RESULT_OTHER, "TIMEOUT"},

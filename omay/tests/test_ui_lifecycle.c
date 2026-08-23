@@ -148,7 +148,7 @@ int main(void)
 
     model.scene = (oma_ui_scene_t)255;
     oma_ui_render(&model);
-    if(!tree_has_text(lv_screen_active(), "DISCONNECTED")) {
+    if(!tree_has_text(lv_screen_active(), "OFFLINE")) {
         fprintf(stderr, "invalid scene did not fail safe to home\n");
         return EXIT_FAILURE;
     }
@@ -164,7 +164,7 @@ int main(void)
     }
     model.scene = OMA_UI_HOME_CONNECTED;
     oma_ui_render(&model);
-    if(!tree_has_text(lv_screen_active(), "CONNECTED")) {
+    if(!tree_has_text(lv_screen_active(), "LINKED")) {
         fprintf(stderr, "reinitialized UI did not render\n");
         return EXIT_FAILURE;
     }

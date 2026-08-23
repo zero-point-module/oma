@@ -10,6 +10,9 @@
 #define OMA_GATT_STATUS_BYTES 26U
 #define OMA_GATT_QUEUE_CAPACITY 8U
 #define OMA_GATT_CONN_NONE UINT16_MAX
+#define OMA_GATT_NOTIFY_RETRIES 2U
+#define OMA_GATT_ACK_TIMEOUT_MS 3000U
+#define OMA_GATT_FRAME_RETRIES 2U
 
 typedef enum {
     OMA_GATT_OK = 0,
@@ -17,6 +20,10 @@ typedef enum {
     OMA_GATT_DUPLICATE,
     OMA_GATT_COMMAND_QUEUED,
     OMA_GATT_FRAME_SENT,
+    OMA_GATT_AWAITING_ACK,
+    OMA_GATT_ACK_CONSUMED,
+    OMA_GATT_ERROR_QUEUED,
+    OMA_GATT_ACK_TIMEOUT,
     OMA_GATT_QUEUE_EMPTY,
     OMA_GATT_QUEUE_FULL,
     OMA_GATT_NOT_CONNECTED,
@@ -68,6 +75,10 @@ typedef struct {
     uint16_t tx_transfer_id;
     uint8_t tx_fragment_index;
     uint8_t tx_fragment_count;
+    uint8_t tx_fragment_retry_count;
+    bool tx_awaiting_ack;
+    uint8_t tx_frame_retry_count;
+    uint32_t tx_ack_deadline_ms;
 } oma_gatt_controller_t;
 
 void oma_gatt_controller_init(oma_gatt_controller_t *controller);
@@ -124,6 +135,12 @@ oma_gatt_result_t oma_gatt_notification_tx_result(
     oma_gatt_controller_t *controller,
     uint16_t conn_handle,
     bool success
+);
+oma_gatt_result_t oma_gatt_notification_tx_result_at(
+    oma_gatt_controller_t *controller,
+    uint16_t conn_handle,
+    bool success,
+    uint32_t now_ms
 );
 
 #endif

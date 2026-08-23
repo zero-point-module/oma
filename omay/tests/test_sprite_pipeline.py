@@ -99,8 +99,8 @@ def test_review_montage_and_verifier(tmp_path: Path) -> None:
     assert report["pass"] is True
     assert report["asset_count"] == 16
     assert report["image_total_bytes"] <= report["image_ceiling_bytes"] == 524_288
-    assert report["font_total_bytes"] == 51_020
-    assert report["combined_total_bytes"] == 154_444
+    assert report["font_total_bytes"] == 59_240
+    assert report["combined_total_bytes"] == 162_664
     assert report["combined_ceiling_bytes"] == 1_048_576
 
 

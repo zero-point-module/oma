@@ -12,6 +12,7 @@
 #include "host/ble_hs_mbuf.h"
 #include "host/util/util.h"
 #include "host/ble_uuid.h"
+#include "oma_gatt_poll_dispatch.h"
 #include "nimble/nimble_npl.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
@@ -39,6 +40,7 @@ static oma_gatt_controller_t controller;
 static StaticSemaphore_t controller_mutex_storage;
 static SemaphoreHandle_t controller_mutex;
 static struct ble_npl_callout receive_timeout;
+static struct ble_npl_callout ack_timeout;
 static struct ble_npl_event send_event;
 static uint8_t own_addr_type;
 static uint16_t event_value_handle;
@@ -78,6 +80,8 @@ static int oma_gatt_to_att(oma_gatt_write_outcome_t outcome)
     case OMA_GATT_MORE:
     case OMA_GATT_DUPLICATE:
     case OMA_GATT_COMMAND_QUEUED:
+    case OMA_GATT_ACK_CONSUMED:
+    case OMA_GATT_ERROR_QUEUED:
         return 0;
     case OMA_GATT_QUEUE_FULL:
         return BLE_ATT_ERR_INSUFFICIENT_RES;
@@ -140,6 +144,11 @@ static int oma_command_access(
     } else if (outcome.result != OMA_GATT_DUPLICATE) {
         ble_npl_callout_stop(&receive_timeout);
     }
+    if (outcome.result == OMA_GATT_ACK_CONSUMED ||
+        outcome.result == OMA_GATT_ERROR_QUEUED) {
+        ble_npl_callout_stop(&ack_timeout);
+        oma_schedule_notification();
+    }
     return oma_gatt_to_att(outcome);
 }
 
@@ -162,7 +171,8 @@ static int oma_status_access(
         return BLE_ATT_ERR_UNLIKELY;
     }
     oma_controller_lock();
-    result = oma_gatt_read_status(&controller, context->offset, &status_view, &length);
+    /* NimBLE applies context->offset after this callback returns. */
+    result = oma_gatt_read_status(&controller, 0U, &status_view, &length);
     if (result == OMA_GATT_OK) {
         memcpy(status, status_view, length);
     }
@@ -218,6 +228,21 @@ static const struct ble_gatt_svc_def oma_services[] = {
     {0},
 };
 
+static void oma_dispatch_poll_result(oma_gatt_result_t result)
+{
+    const oma_gatt_poll_action_t action = oma_gatt_poll_action(result);
+
+    if (action.receive_expired) {
+        ESP_LOGW(TAG, "command fragment transfer expired");
+    }
+    if (action.ack_timeout) {
+        ESP_LOGW(TAG, "logical frame ACK timed out");
+    }
+    if (action.schedule_notification) {
+        oma_schedule_notification();
+    }
+}
+
 static void oma_receive_timeout(struct ble_npl_event *event)
 {
     oma_gatt_result_t result;
@@ -226,9 +251,18 @@ static void oma_receive_timeout(struct ble_npl_event *event)
     oma_controller_lock();
     result = oma_gatt_poll(&controller, oma_now_ms());
     oma_controller_unlock();
-    if (result == OMA_GATT_EXPIRED) {
-        ESP_LOGW(TAG, "command fragment transfer expired");
-    }
+    oma_dispatch_poll_result(result);
+}
+
+static void oma_ack_timeout(struct ble_npl_event *event)
+{
+    oma_gatt_result_t result;
+
+    (void)event;
+    oma_controller_lock();
+    result = oma_gatt_poll(&controller, oma_now_ms());
+    oma_controller_unlock();
+    oma_dispatch_poll_result(result);
 }
 
 static void oma_advertise(void)
@@ -286,7 +320,8 @@ static void oma_send_next_notification(void)
     buffer = ble_hs_mbuf_from_flat(value, (uint16_t)value_length);
     if (buffer == NULL) {
         oma_controller_lock();
-        result = oma_gatt_notification_tx_result(&controller, conn_handle, false);
+        result = oma_gatt_notification_tx_result_at(
+            &controller, conn_handle, false, oma_now_ms());
         oma_controller_unlock();
         ESP_LOGE(TAG, "cannot allocate notification buffer");
         if (result == OMA_GATT_MORE) {
@@ -298,7 +333,16 @@ static void oma_send_next_notification(void)
     notify_result = ble_gatts_notify_custom(
         conn_handle, event_value_handle, buffer);
     if (notify_result != 0) {
+        oma_controller_lock();
+        result = controller.notify_in_flight ?
+            oma_gatt_notification_tx_result_at(
+                &controller, conn_handle, false, oma_now_ms()) :
+            OMA_GATT_OK;
+        oma_controller_unlock();
         ESP_LOGW(TAG, "notification attempt returned: %d", notify_result);
+        if (result == OMA_GATT_MORE) {
+            oma_schedule_notification();
+        }
     }
 }
 
@@ -335,6 +379,7 @@ static int oma_gap_event(struct ble_gap_event *event, void *argument)
         return 0;
     case BLE_GAP_EVENT_DISCONNECT:
         ble_npl_callout_stop(&receive_timeout);
+        ble_npl_callout_stop(&ack_timeout);
         oma_controller_lock();
         (void)oma_gatt_on_disconnect(
             &controller, event->disconnect.conn.conn_handle);
@@ -359,13 +404,26 @@ static int oma_gap_event(struct ble_gap_event *event, void *argument)
         if (event->notify_tx.attr_handle == event_value_handle &&
             event->notify_tx.indication == 0U) {
             oma_controller_lock();
-            result = oma_gatt_notification_tx_result(
+            result = oma_gatt_notification_tx_result_at(
                 &controller,
                 event->notify_tx.conn_handle,
-                event->notify_tx.status == 0);
+                event->notify_tx.status == 0,
+                oma_now_ms());
             oma_controller_unlock();
             if (result == OMA_GATT_MORE || result == OMA_GATT_FRAME_SENT) {
                 oma_schedule_notification();
+            } else if (result == OMA_GATT_AWAITING_ACK) {
+                const int timeout_result = ble_npl_callout_reset(
+                    &ack_timeout,
+                    ble_npl_time_ms_to_ticks32(OMA_GATT_ACK_TIMEOUT_MS));
+                if (timeout_result != 0) {
+                    ESP_LOGE(TAG, "cannot schedule logical ACK timeout: %d", timeout_result);
+                    oma_controller_lock();
+                    result = oma_gatt_poll(
+                        &controller, oma_now_ms() + OMA_GATT_ACK_TIMEOUT_MS);
+                    oma_controller_unlock();
+                    oma_dispatch_poll_result(result);
+                }
             }
         }
         return 0;
@@ -439,6 +497,13 @@ esp_err_t oma_ble_service_start(const uint8_t status[OMA_GATT_STATUS_BYTES])
             &controller);
     }
     if (result == 0) {
+        result = ble_npl_callout_init(
+            &ack_timeout,
+            nimble_port_get_dflt_eventq(),
+            oma_ack_timeout,
+            &controller);
+    }
+    if (result == 0) {
         ble_npl_event_init(&send_event, oma_send_event, &controller);
     }
     if (result != 0) {
@@ -493,10 +558,34 @@ oma_gatt_result_t oma_ble_service_queue_event(
 
 bool oma_ble_service_is_connected(void)
 {
-    bool connected;
+    oma_ble_session_t session;
+
+    return oma_ble_service_session_snapshot(&session) && session.connected;
+}
+
+bool oma_ble_service_session_snapshot(oma_ble_session_t *session)
+{
+    if (session == NULL || controller_mutex == NULL) {
+        return false;
+    }
 
     oma_controller_lock();
-    connected = controller.conn_handle != OMA_GATT_CONN_NONE;
+    session->connected = controller.conn_handle != OMA_GATT_CONN_NONE;
+    session->generation = controller.connection_generation;
     oma_controller_unlock();
-    return connected;
+    return true;
+}
+
+bool oma_ble_service_session_is_current(uint32_t generation)
+{
+    bool current;
+
+    if (generation == 0U || controller_mutex == NULL) {
+        return false;
+    }
+    oma_controller_lock();
+    current = controller.conn_handle != OMA_GATT_CONN_NONE &&
+        controller.connection_generation == generation;
+    oma_controller_unlock();
+    return current;
 }

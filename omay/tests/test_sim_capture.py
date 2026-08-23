@@ -34,10 +34,10 @@ def test_simulator_captures_raw_320x240_png(tmp_path: Path):
         assert image.size == (320, 240)
         assert image.mode in ("RGB", "RGBA")
         rgb = image.convert("RGB")
-        assert rgb.getpixel((290, 165)) == (24, 16, 57)
+        assert rgb.getpixel((290, 165)) == (8, 4, 16)
 
 
-def test_peer_list_has_bounded_raised_surface(tmp_path: Path):
+def test_peer_selector_has_bounded_focus_line(tmp_path: Path):
     subprocess.run(["make", "-C", str(SIM), "all"], check=True, capture_output=True)
     screenshot = tmp_path / "peer-select.png"
     environment = os.environ.copy()
@@ -58,7 +58,9 @@ def test_peer_list_has_bounded_raised_surface(tmp_path: Path):
     )
     assert result.returncode == 0, result.stdout + result.stderr
     image = Image.open(screenshot).convert("RGB")
-    assert image.getpixel((300, 185)) == (24, 16, 57)
+    assert image.getpixel((152, 135)) == (238, 182, 74)
+    assert image.getpixel((247, 135)) == (238, 182, 74)
+    assert image.getpixel((248, 135)) == (8, 4, 32)
 
 
 def test_simulator_capture_proves_pressed_control_pixels(tmp_path: Path):
